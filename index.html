@@ -1,0 +1,3647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KATair – Share file easily</title>
+<meta name="description" content="KATair – Fast, direct peer-to-peer file and folder transfer right from your browser. No cloud limits.">
+<meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="KATair – Share file easily">
+<meta property="og:description" content="Direct peer-to-peer file & folder transfer between devices with integrity verification.">
+<meta property="og:type" content="website">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#ffffff;--panel2:#f2f3f6;--ink:#111114;--mute:#6b6b76;--line:#e4e5ea;
+  --blue:#3b82f6;--blue2:#6aa2ff;--indigo:#6366f1;--f1:#f5f6f8;--f2:#e3e5eb;--paper:#ffffff;
+  --btn:#111114;--btnt:#ffffff;--card-bg:#ffffff;--card-bd:#e6e7ec;
+  --ctx-bg:#ffffff;--ctx-bd:#e6e7ec;--ctx-hov:#f3f4f6;--ctx-sh:0 18px 44px rgba(15,23,42,.14),0 2px 8px rgba(15,23,42,.06);
+  --sb-thumb:rgba(17,17,20,.22);--sb-thumb-h:rgba(17,17,20,.38);
+  --ease:cubic-bezier(.22,1,.36,1);--snap:cubic-bezier(.32,.72,0,1);
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#111215;--panel:#18191e;--panel2:#202229;--ink:#f4f4f6;--mute:#9496a3;--line:#282a32;
+    --f1:#23252d;--f2:#1b1d24;--paper:#262832;--btn:#f4f4f6;--btnt:#111114;
+    --card-bg:#141519;--card-bd:#262830;
+    --ctx-bg:#0d0e11;--ctx-bd:#262830;--ctx-hov:#1e2027;--ctx-sh:0 22px 54px rgba(0,0,0,.62),0 2px 10px rgba(0,0,0,.4);
+    --sb-thumb:rgba(255,255,255,.22);--sb-thumb-h:rgba(255,255,255,.38);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111215;--panel:#18191e;--panel2:#202229;--ink:#f4f4f6;--mute:#9496a3;--line:#282a32;
+  --f1:#23252d;--f2:#1b1d24;--paper:#262832;--btn:#f4f4f6;--btnt:#111114;
+  --card-bg:#141519;--card-bd:#262830;
+  --ctx-bg:#0d0e11;--ctx-bd:#262830;--ctx-hov:#1e2027;--ctx-sh:0 22px 54px rgba(0,0,0,.62),0 2px 10px rgba(0,0,0,.4);
+  --sb-thumb:rgba(255,255,255,.22);--sb-thumb-h:rgba(255,255,255,.38);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;
+  overflow:hidden;-webkit-font-smoothing:antialiased;
+  transition:background-color .35s,color .35s;
+}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.file,.folder{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+small,.mute{color:var(--mute)}
+.bg-locked{pointer-events:none!important;user-select:none!important}
+
+/* ===== TRACK (MARQUEE) ANIMATION FOR LONG NAMES WITHOUT EXPANDING BOXES ===== */
+.mq{
+  display:block;overflow:hidden;white-space:nowrap;
+  min-width:0;max-width:100%;position:relative;
+}
+.mq > span{display:inline-block;white-space:nowrap;vertical-align:top}
+.mq.scrolling{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);
+}
+.mq.scrolling > span{
+  will-change:transform;
+  animation:mqTrack var(--mq-dur,7s) linear infinite;
+}
+@keyframes mqTrack{
+  0%,14%{transform:translateX(0)}
+  82%,94%{transform:translateX(var(--mq-dist,-40px))}
+  100%{transform:translateX(0)}
+}
+
+/* ===== MACOS SLEEK MINIMAL PILL SCROLLBAR ===== */
+*{scrollbar-width:thin;scrollbar-color:var(--sb-thumb) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent;margin:6px 0}
+::-webkit-scrollbar-thumb{
+  background-color:var(--sb-thumb);border-radius:999px;
+  border:3px solid transparent;background-clip:content-box;min-height:40px;
+}
+::-webkit-scrollbar-thumb:hover{background-color:var(--sb-thumb-h)}
+::-webkit-scrollbar-corner{background:transparent}
+
+/* ===== 2-COLUMN SHELL (NO RIGHT PANEL) ===== */
+.app{display:grid;grid-template-columns:238px 1fr;height:100%;transition:grid-template-columns .42s var(--snap)}
+.app.noL{grid-template-columns:0 1fr}
+@supports (height:100dvh){.app{height:100dvh}}
+
+aside#side{
+  background:var(--panel);border-right:1px solid var(--line);
+  padding:16px 12px;display:flex;flex-direction:column;gap:2px;
+  overflow:hidden auto;min-width:0;transition:border-color .35s,background-color .35s;
+}
+.noL #side{visibility:hidden;border-color:transparent}
+
+.brand{
+  display:flex;align-items:center;gap:10px;padding:6px 10px 14px;
+  margin-bottom:8px;border-bottom:1px solid var(--line);
+}
+.brand b{font-size:15.5px;letter-spacing:-.015em;display:block}
+.brand small{font-size:11.5px;display:block;color:var(--mute)}
+
+.nav{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;
+  border:0;background:none;cursor:pointer;width:100%;text-align:left;white-space:nowrap;
+  transition:background .2s,color .2s;color:var(--ink);
+}
+.nav:hover,.nav.on{background:var(--bg)}
+.nav.on{font-weight:600}
+.nav.sub{margin-left:20px;width:calc(100% - 20px);color:var(--mute);font-size:13px;padding:7px 10px}
+.nav.sub.on{color:var(--ink)}
+.nav .t{flex:1;min-width:0}
+.ic{
+  width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;flex:none;
+}
+.sp{flex:1}
+.badge{margin-left:auto;background:var(--mute);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:600}
+
+/* ===== MAIN WORKSPACE ===== */
+main{padding:14px 28px 34px;overflow:hidden auto;min-width:0;position:relative}
+.top{display:flex;align-items:center;gap:8px;color:var(--mute);margin-bottom:14px}
+.ib{
+  width:36px;height:36px;border-radius:12px;border:0;background:none;
+  display:grid;place-items:center;cursor:pointer;color:var(--ink);
+  transition:background .2s,transform .18s;flex:none;
+}
+.ib:hover:not(:disabled){background:var(--line)}
+.ib:active:not(:disabled){transform:scale(.94)}
+.ib:disabled{opacity:.32;cursor:default}
+#tL{width:auto;padding:0 6px;border-radius:12px}
+#tL svg{display:block}
+
+.crumb{display:flex;align-items:center;gap:4px;margin-right:auto;white-space:nowrap;overflow:hidden;min-width:0}
+.crumb button{
+  border:0;background:none;color:inherit;cursor:pointer;padding:4px 8px;
+  border-radius:9px;transition:background .2s,color .2s;max-width:160px;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.crumb button:hover{color:var(--ink);background:var(--line)}
+
+h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.02em;min-width:0;max-width:100%}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:8px 0 18px;gap:12px;min-height:40px;flex-wrap:wrap}
+.bar > h1{flex:1 1 160px;min-width:0}
+
+/* Fluid multi-select action cross-fade */
+.acts-wrap{position:relative;display:flex;align-items:center;min-height:38px;flex:none}
+.acts-group{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  transition:opacity .26s var(--snap),transform .26s var(--snap);
+}
+.acts-group.out{opacity:0;transform:translateY(-6px) scale(.97);pointer-events:none;position:absolute;right:0}
+.acts-group.sel-mode{animation:selIn .28s var(--snap)}
+@keyframes selIn{from{opacity:0;transform:translateY(6px) scale(.97)}}
+
+.btn{
+  background:var(--btn);color:var(--btnt);border:0;border-radius:12px;
+  padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  transition:transform .18s,opacity .2s,background .2s;white-space:nowrap;
+}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.42;cursor:default}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.red{background:none;color:#ef4444;border:1px solid #ef4444}
+.ghost{
+  border:1px solid var(--line);background:var(--panel);border-radius:12px;
+  padding:8px 13px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;
+  justify-content:center;font-size:13px;font-weight:500;
+  transition:background .2s,border-color .2s,transform .18s;white-space:nowrap;
+}
+.ghost:hover:not(:disabled){background:var(--panel2);border-color:var(--mute)}
+.ghost:active:not(:disabled){transform:scale(.97)}
+.ghost:disabled{opacity:.42;cursor:default}
+.ghost.danger{color:#ef4444;border-color:rgba(239,68,68,.35)}
+.ghost.danger:hover:not(:disabled){background:rgba(239,68,68,.08)}
+
+.row{display:flex;gap:10px;margin-bottom:20px;position:relative}
+.inp{
+  flex:1;display:flex;align-items:center;gap:8px;border:1px solid var(--line);
+  background:var(--panel);border-radius:12px;padding:8px 12px;color:var(--mute);min-width:0;
+}
+.inp input{border:0;outline:0;background:none;width:100%;color:var(--ink)}
+.dot{background:var(--blue);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;font-weight:600}
+
+.pop{
+  position:absolute;right:0;top:46px;z-index:35;width:290px;
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:14px;box-shadow:var(--ctx-sh);display:none;
+}
+.pop.show{display:block;animation:pin .24s var(--snap)}
+.pop h4{margin:6px 0 8px;font-size:12px;color:var(--mute);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{
+  border:1px solid var(--line);background:none;border-radius:99px;
+  padding:5px 12px;cursor:pointer;font-size:12.5px;transition:all .2s;
+}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.stage{position:relative;min-height:60vh}
+#view{transition:opacity .15s ease,transform .15s ease}
+#view.lv{opacity:0;transform:scale(.99)}
+#view.en{animation:viewIn .32s var(--snap)}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes pin{from{opacity:0;transform:scale(.96) translateY(8px)}}
+
+/* ===== CLEAN STATIC FOLDERS -> CRISP BLUE HOVER REVEAL (NO INNER BOX WHEN STATIC) ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:18px}
+.empty{color:var(--mute);padding:44px 20px;text-align:center;border:1px dashed var(--line);border-radius:20px}
+
+.folder{
+  position:relative;aspect-ratio:1/.93;border-radius:26px;border:0;padding:0;
+  cursor:pointer;text-align:left;overflow:hidden;
+  background:linear-gradient(160deg,var(--f1),var(--f2));
+  box-shadow:0 2px 10px rgba(0,0,0,.05);
+  transition:transform .48s var(--snap),box-shadow .48s var(--snap),opacity .3s;
+  user-select:none;
+}
+.folder::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(168deg,var(--blue2),var(--blue));
+  opacity:0;transition:opacity .38s var(--snap);
+}
+/* Hidden in static state; revealed smoothly on hover or phone scroll-active */
+.paper{
+  position:absolute;left:11%;right:11%;top:15%;height:60%;
+  background:var(--paper);border-radius:18px;padding:15px 14px 0;
+  font-size:11px;line-height:1.5;color:#8a8a93;overflow:hidden;
+  opacity:0;transform:translateY(16px) scale(.94);
+  transition:transform .48s var(--snap),opacity .36s var(--snap),left .42s var(--snap),right .42s var(--snap),top .42s var(--snap),height .42s var(--snap);
+}
+.paper span{
+  opacity:0;display:flex;gap:8px;align-items:flex-start;
+  transform:translateY(8px);transition:opacity .3s,transform .42s var(--snap);
+}
+.paper.back{
+  opacity:0;background:rgba(255,255,255,.5);
+  transform:translateY(20px) scale(.92);
+  transition:transform .48s var(--snap),opacity .34s var(--snap);
+}
+.front{
+  position:absolute;inset:36% 0 0 0;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0H96C108 0 112 6 117 14C122 22 126 28 140 28H200V120H0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 0H96C108 0 112 6 117 14C122 22 126 28 140 28H200V120H0Z'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
+  background:linear-gradient(180deg,var(--f1),var(--f2) 55%);
+  transition:top .48s var(--snap),opacity .35s,background .38s var(--snap);
+}
+.meta{position:absolute;left:8%;right:8%;bottom:9%;z-index:2;transition:bottom .48s var(--snap);min-width:0}
+.meta b{display:block;font-size:16.5px;font-weight:600;margin-bottom:3px;transition:color .32s}
+.meta i{font-style:normal;color:var(--mute);font-size:13px;transition:color .32s}
+.meta s{position:absolute;right:0;bottom:0;text-decoration:none;font-size:12px;color:var(--mute);transition:color .32s}
+
+@media (hover:hover){
+  .folder:hover{box-shadow:0 16px 32px rgba(59,130,246,.32);transform:translateY(-5px)}
+  .grid:has(.folder:hover) .folder:not(:hover){transform:scale(.975)}
+  .folder:hover::before{opacity:1}
+  .folder:hover .paper{opacity:1;transform:translateY(-7%) scale(1)}
+  .folder:hover .paper span{opacity:1;transform:none;transition-delay:.06s}
+  .folder:hover .paper.back{opacity:1;transform:translateY(-2%) rotate(-3deg) scale(.97)}
+  .folder:hover .front{background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.06) 85%)}
+  .folder:hover .meta b,.folder:hover .meta i{color:#fff}
+  .folder:hover .meta s{color:rgba(255,255,255,.78)}
+}
+
+.folder.open{transform:scale(1.04);z-index:3;box-shadow:0 20px 38px rgba(59,130,246,.42)}
+.folder.open::before{opacity:1}
+.folder.open .paper.back,.folder.open .paper span{opacity:0}
+.folder.open .paper{opacity:1;left:8%;right:8%;top:10%;height:82%;transform:none}
+.folder.open .front{top:62%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.1))}
+.folder.open .meta{bottom:7%}
+.folder.open .meta b,.folder.open .meta i{color:#fff}
+.folder.open .meta s{color:rgba(255,255,255,.78)}
+
+.folder.picked{box-shadow:0 12px 26px rgba(59,130,246,.28);transform:translateY(-3px)}
+.folder.picked::before{opacity:.22}
+
+/* ===== MULTI-SELECT CHECKBOX ===== */
+.sel-chk{
+  width:20px;height:20px;border-radius:7px;border:1.8px solid var(--mute);
+  display:grid;place-items:center;flex:none;background:var(--panel);
+  transition:all .2s var(--snap);
+}
+.sel-chk .ic{width:12px;height:12px;stroke:#fff;stroke-width:2.8;opacity:0;transform:scale(.6);transition:all .18s}
+.sel-chk.on{background:var(--blue);border-color:var(--blue)}
+.sel-chk.on .ic{opacity:1;transform:scale(1)}
+.folder-chk{position:absolute;top:14px;right:14px;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+
+/* ===== FILE LIST WITH FOLDER-STYLE HOVER & SELECTION ANIMATIONS ===== */
+.sh{margin:24px 0 10px;font-size:15px;font-weight:600}
+.files{
+  border:1px solid var(--line);background:var(--panel);border-radius:20px;
+  padding:6px;display:flex;flex-direction:column;gap:4px;animation:pin .35s var(--snap);
+}
+.file{
+  position:relative;display:flex;align-items:center;gap:12px;padding:11px 14px;
+  border-radius:14px;cursor:pointer;overflow:hidden;
+  transition:transform .38s var(--snap),box-shadow .38s var(--snap),background-color .28s;
+}
+.file::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(120deg,rgba(106,162,255,.22),rgba(59,130,246,.16));
+  opacity:0;transition:opacity .32s var(--snap);pointer-events:none;
+}
+.file > *{position:relative;z-index:1}
+.file b{font-weight:600;transition:color .28s}
+.file-main{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}
+.file-tags{display:inline-flex;align-items:center;gap:4px;flex:none}
+.file em{font-style:normal;color:var(--mute);margin-left:auto;font-size:12.5px;white-space:nowrap;transition:color .28s}
+.tg2{
+  display:inline-block;padding:1px 8px;border-radius:99px;
+  background:rgba(59,130,246,.14);color:var(--blue);font-size:11px;font-weight:500;
+}
+@media (hover:hover){
+  .file:not(.static):hover{transform:translateY(-2px) scale(1.006);box-shadow:0 10px 24px rgba(59,130,246,.18)}
+  .file:not(.static):hover::before{opacity:1}
+  .files:has(.file:not(.static):hover) .file:not(.static):not(:hover){transform:scale(.992);opacity:.86}
+}
+.file.picked{transform:translateY(-1px);box-shadow:0 8px 20px rgba(59,130,246,.16)}
+.file.picked::before{opacity:1}
+.file.static{cursor:default}
+
+/* ===== CASCADING CONTEXT MENU & SUBMENU ===== */
+.ctx,.ctx-sub{
+  position:fixed;z-index:95;min-width:205px;background:var(--ctx-bg);
+  border:1px solid var(--ctx-bd);border-radius:16px;padding:6px;
+  box-shadow:var(--ctx-sh);display:none;transform-origin:top left;
+}
+.ctx.show,.ctx-sub.show{display:block;animation:ctxIn .18s var(--snap)}
+@keyframes ctxIn{from{opacity:0;transform:scale(.95) translateY(-4px)}}
+.ctx button,.ctx-sub button{
+  display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;
+  padding:9px 11px;border-radius:10px;cursor:pointer;text-align:left;
+  font-size:13.5px;font-weight:500;color:var(--ink);transition:background .14s;
+}
+.ctx button:hover:not(:disabled),.ctx button.sub-open,.ctx-sub button:hover:not(:disabled){background:var(--ctx-hov)}
+.ctx button:disabled,.ctx-sub button:disabled{opacity:.38;cursor:default}
+.ctx kbd{margin-left:auto;color:var(--mute);font:11px Inter}
+.ctx .sub-arr{margin-left:auto;color:var(--mute);width:14px;height:14px}
+.ctx hr,.ctx-sub hr{border:0;border-top:1px solid var(--ctx-bd);margin:5px 4px}
+.ctx .d{color:#ef4444}
+.ctx .d .ic{stroke:#ef4444}
+
+/* ===== MODALS, BACKDROP & HIGH-PRIORITY OVERLAYS ===== */
+.ovl{
+  position:fixed;inset:0;background:rgba(6,8,16,.54);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  display:grid;place-items:center;z-index:80;padding:16px;animation:fadeIn .22s ease;
+}
+.ovl.out{animation:fadeOut .18s ease forwards}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+
+.dlg{
+  background:var(--panel);border:1px solid var(--line);border-radius:24px;
+  padding:22px;width:min(420px,94vw);display:flex;flex-direction:column;
+  gap:14px;animation:pin .26s var(--snap);box-shadow:0 24px 60px rgba(0,0,0,.3);
+}
+.dlg h3{margin:0;font-size:16.5px}
+.dlg input{
+  border:1px solid var(--line);background:var(--bg);border-radius:12px;
+  padding:10px 12px;outline:0;width:100%;
+}
+.dlg input:focus{border-color:var(--blue)}
+.dlg-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+
+.mv-list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.mv-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;
+  border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left;
+  width:100%;transition:all .18s;min-width:0;
+}
+.mv-item:hover:not(:disabled){border-color:var(--blue);background:rgba(59,130,246,.08)}
+.mv-item:disabled{opacity:.45;cursor:default}
+.mv-item b{display:block;font-size:13.5px}
+.mv-item small{font-size:12px}
+
+/* Notifications, Download Tray & Toast ABOVE blurred modals */
+#bell{position:relative}
+.bdg{
+  position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:99px;
+  background:#ef4444;color:#fff;font-size:10px;font-weight:700;
+  display:grid;place-items:center;padding:0 4px;
+}
+.np{
+  position:fixed;right:18px;top:58px;width:340px;max-height:70vh;overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:22px;
+  box-shadow:0 24px 60px rgba(0,0,0,.32);z-index:115;
+  opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;
+  pointer-events:none;transition:opacity .25s,transform .35s var(--snap);
+}
+.np.show{opacity:1;transform:none;pointer-events:auto}
+.nph{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 6px}
+.ni{display:flex;gap:12px;padding:10px 14px;align-items:center}
+.ni.un{background:rgba(59,130,246,.08)}
+.ni-ic{
+  width:34px;height:34px;border-radius:10px;background:rgba(59,130,246,.14);
+  color:var(--blue);display:grid;place-items:center;flex:none;
+}
+.ni b{display:block;font-size:13px}
+
+#dl-tray{
+  position:fixed;right:18px;bottom:20px;z-index:110;
+  width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;
+  pointer-events:none;
+}
+#dl-tray:empty{display:none}
+#dl-tray > *{pointer-events:auto}
+
+.toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);
+  background:var(--btn);color:var(--btnt);padding:10px 14px 10px 18px;
+  border-radius:99px;display:flex;gap:14px;align-items:center;font-weight:500;
+  opacity:0;pointer-events:none;transition:all .35s var(--snap);z-index:120;
+  box-shadow:0 16px 40px rgba(0,0,0,.3);max-width:calc(100vw - 28px);
+}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:none;color:var(--blue2);font-weight:700;cursor:pointer}
+
+/* ===== UPLOAD & SHARE MODAL + GPU-COMPOSITED TRANSFER CARDS ===== */
+.upc{
+  width:min(520px,95vw);background:var(--panel);border:1px solid var(--line);
+  border-radius:26px;padding:22px;max-height:90vh;overflow:auto;
+  animation:pin .3s var(--snap);box-shadow:0 28px 70px rgba(0,0,0,.42);
+}
+.up-head{
+  display:flex;align-items:center;gap:13px;padding-bottom:16px;
+  margin-bottom:16px;border-bottom:1px solid var(--line);
+}
+.up-icbox{
+  width:42px;height:42px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);display:grid;place-items:center;flex:none;
+}
+.up-icbox .ic{width:19px;height:19px}
+.up-head h3{margin:0;font-size:16px;font-weight:600}
+.up-head p{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+
+.dz-figma{
+  border:1.5px dashed var(--line);border-radius:18px;background:var(--panel2);
+  padding:24px 16px;display:flex;flex-direction:column;align-items:center;
+  gap:8px;text-align:center;cursor:pointer;transition:border-color .22s,background .22s;
+}
+.dz-figma:hover,.dz-figma.over{border-color:var(--blue);background:rgba(59,130,246,.08)}
+.dz-figma b{font-size:14px}
+.dz-figma span{font-size:12.5px;color:var(--mute)}
+.dz-or{
+  display:flex;align-items:center;gap:10px;width:100%;max-width:220px;
+  color:var(--mute);font-size:11.5px;font-weight:600;margin:4px 0;
+}
+.dz-or::before,.dz-or::after{content:"";flex:1;border-top:1px dashed var(--line)}
+
+.tlist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.tcard{
+  --tc-color:#6366f1;
+  position:relative;border:1px solid var(--card-bd);background:var(--card-bg);
+  border-radius:18px;padding:13px 14px 14px;overflow:hidden;
+  box-shadow:0 4px 16px rgba(0,0,0,.07);
+}
+.tcard-wash{
+  position:absolute;inset:0;width:100%;pointer-events:none;z-index:0;
+  transform-origin:left center;transform:scaleX(0);will-change:transform;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tc-color) 18%,transparent),color-mix(in srgb,var(--tc-color) 6%,transparent));
+  border-right:1px solid color-mix(in srgb,var(--tc-color) 24%,transparent);
+}
+.tcard.done .tcard-wash,.tcard.queued .tcard-wash{opacity:0}
+.tcard.paused .tcard-wash{
+  background:linear-gradient(90deg,rgba(148,163,184,.14),rgba(148,163,184,.04));
+  border-right-color:rgba(148,163,184,.2);
+}
+.tcard-top{position:relative;z-index:1;display:flex;align-items:center;gap:12px}
+.tcard-mid{flex:1;min-width:0;overflow:hidden}
+.tcard-name{font-size:13.5px;font-weight:600;margin-bottom:4px}
+.tcard-meta{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.st-act{color:var(--tc-color);font-weight:600}
+.st-done{color:#22c55e;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.st-done .ic{width:13px;height:13px;stroke-width:2.5}
+.st-pause{color:var(--mute);font-weight:600}
+.st-queue{color:#f59e0b;font-weight:600}
+.st-ver{
+  display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:99px;
+  background:rgba(34,197,94,.14);color:#22c55e;font-size:11px;font-weight:600;
+}
+
+.cring{width:16px;height:16px;flex:none;transform:rotate(-90deg)}
+.cring circle{fill:none;stroke-width:2.6}
+.cring .bg{stroke:var(--line)}
+.cring .fg{stroke:var(--tc-color);stroke-linecap:round}
+.tcard.paused .cring .fg{stroke:var(--mute)}
+
+.tcard-acts{display:flex;align-items:center;gap:6px;flex:none}
+.tbtn{
+  width:28px;height:28px;border-radius:50%;border:0;background:var(--panel2);
+  color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .18s;
+}
+.tbtn:hover{background:var(--line)}
+.tbtn.del{color:#ef4444;background:rgba(239,68,68,.12)}
+.tbtn.del:hover{background:rgba(239,68,68,.22)}
+.tbtn .ic{width:13px;height:13px}
+.tbtn-x{
+  width:26px;height:26px;border-radius:8px;border:0;background:none;
+  color:var(--mute);display:grid;place-items:center;cursor:pointer;
+}
+.tbtn-x:hover{color:var(--ink);background:var(--panel2)}
+
+.tcard-bar{
+  position:relative;z-index:1;height:5px;border-radius:99px;
+  background:var(--line);margin-top:11px;overflow:hidden;
+}
+.tcard-bar i{
+  display:block;height:100%;width:100%;border-radius:99px;
+  transform-origin:left center;transform:scaleX(0);will-change:transform;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tc-color) 65%,#ffffff),var(--tc-color));
+}
+.tcard.paused .tcard-bar i{background:var(--mute)}
+.tcard.done .tcard-bar,.tcard.queued .tcard-bar{display:none}
+
+/* ===== SHARE & SEGMENTED 3-3 OTP RECEIVE INPUT ===== */
+.sh-seg{display:flex;width:100%;margin-bottom:14px}
+.sh-seg button{flex:1;padding:9px 12px;font-weight:600}
+
+.otp-wrap{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:16px auto 12px;width:100%;max-width:348px;
+}
+.otp-grp{display:flex;gap:6px;flex:1}
+.otp-dash{color:var(--mute);font-size:18px;font-weight:500;padding:0 2px;user-select:none;flex:none}
+.otp-box{
+  flex:1;min-width:0;width:100%;height:52px;border-radius:14px;
+  border:1.8px solid var(--line);background:var(--bg);color:var(--ink);
+  font:600 21px/1 Inter,ui-monospace,monospace;text-align:center;
+  text-transform:uppercase;outline:none;caret-color:var(--blue);
+  transition:border-color .18s,box-shadow .18s,color .18s,background .18s;
+}
+.otp-box:focus{border-color:var(--blue);box-shadow:0 0 0 3.5px rgba(59,130,246,.24)}
+.otp-wrap.valid .otp-box{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 3px rgba(59,130,246,.18)}
+.otp-wrap.invalid .otp-box{border-color:#ef4444;color:#ef4444;box-shadow:0 0 0 3.5px rgba(239,68,68,.22)}
+.otp-wrap.invalid{animation:otpShake .34s ease}
+@keyframes otpShake{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-6px)}
+  40%,80%{transform:translateX(6px)}
+}
+.otp-hint{text-align:center;font-size:12.5px;color:var(--mute);min-height:18px;margin-bottom:14px}
+.otp-hint.valid{color:var(--blue);font-weight:500}
+.otp-hint.invalid{color:#ef4444;font-weight:500}
+
+.sh-code-card{
+  background:var(--bg);border:1px solid var(--line);border-radius:20px;
+  padding:20px 14px;margin:10px 0 14px;text-align:center;
+}
+.code-box{
+  font:700 clamp(26px,8vw,38px)/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.14em;color:var(--ink);user-select:all;
+}
+.sh-code-sub{font-size:12px;color:var(--mute);margin-top:8px}
+.sh-copy-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 6px}
+.sh-copy-row button{flex:1 1 110px;min-height:40px}
+
+.p2p-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;
+  font-size:11.5px;font-weight:600;background:rgba(34,197,94,.12);color:#22c55e;margin-bottom:6px;
+}
+.p2p-pill.local{background:rgba(59,130,246,.14);color:var(--blue)}
+.p2p-pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+.sh-stats{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:12px;color:var(--mute);background:var(--bg);
+  border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0 4px;flex-wrap:wrap;
+}
+.sh-stats b{color:var(--ink);font-weight:600}
+
+.radar{position:relative;height:94px;display:grid;place-items:center;margin:4px 0}
+.radar i{
+  position:absolute;top:8px;width:44px;height:44px;border-radius:50%;
+  border:2px solid var(--blue);opacity:0;animation:rad 2.2s infinite;
+}
+.radar i:nth-child(2){animation-delay:.7s}
+.radar i:nth-child(3){animation-delay:1.4s}
+@keyframes rad{from{opacity:.6;transform:scale(.4)}to{opacity:0;transform:scale(2.2)}}
+.radar span{align-self:end;color:var(--mute);font-size:12.5px}
+
+.auto-close-bar{
+  margin-top:12px;padding:8px 12px;border-radius:12px;background:var(--panel2);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mute);
+}
+.fl-mini{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:150px;overflow:auto}
+.fl-mini > div{
+  display:flex;align-items:center;gap:10px;border:1px solid var(--line);
+  border-radius:12px;padding:7px 10px;font-size:13px;background:var(--bg);min-width:0;
+}
+
+/* ===== HOME DASHBOARD (EQUAL CARDS + COLLAPSIBLE STORAGE) ===== */
+.home2{display:flex;flex-direction:column;gap:16px;animation:pin .32s var(--snap)}
+.drive{
+  display:flex;align-items:center;gap:16px;width:100%;padding:16px 20px;
+  border-radius:22px;border:1px solid var(--line);background:var(--panel);
+  cursor:pointer;text-align:left;transition:transform .35s var(--snap),box-shadow .35s var(--snap);
+}
+.drive:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(59,130,246,.16)}
+.drive b{font-size:16px}
+.drive .go{margin-left:auto;transform:rotate(-90deg);color:var(--mute)}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.scard{
+  background:var(--panel);border:1px solid var(--line);border-radius:22px;
+  padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;
+}
+.scard h2{font-size:15px;margin:0;font-weight:600}
+
+.st-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.st-toggle{
+  width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);display:grid;place-items:center;
+  cursor:pointer;transition:background .2s,border-color .2s;
+}
+.st-toggle:hover{background:var(--panel2);border-color:var(--mute)}
+.st-toggle .ic{transition:transform .35s var(--snap)}
+.st-toggle[aria-expanded="true"] .ic{transform:rotate(180deg)}
+
+.seg2{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px;margin:10px 0 8px}
+.seg2 i{display:block;border-radius:99px}
+.lg-row{display:flex;flex-wrap:wrap;gap:6px 14px}
+.lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.lg i{width:8px;height:8px;border-radius:50%}
+
+.st-exp{
+  display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows .4s var(--snap),opacity .3s ease,margin-top .3s ease;
+}
+.st-exp.open{grid-template-rows:1fr;opacity:1;margin-top:14px}
+.st-exp > div{overflow:hidden;min-height:0}
+.st-list{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.st-item{
+  display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:13px;
+  background:var(--bg);cursor:pointer;transition:background .2s,transform .22s var(--snap);
+}
+.st-item:hover{background:var(--panel2);transform:translateX(3px)}
+.st-item-info{flex:1;min-width:0}
+.st-item-top{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:5px;min-width:0}
+.st-item-top b{font-weight:600}
+.st-item-top em{font-style:normal;color:var(--mute);flex:none}
+.pb{height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+.pb i{display:block;height:100%;border-radius:99px;background:var(--blue)}
+
+.dz-compact{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;
+  border:1.5px dashed var(--line);border-radius:16px;background:var(--panel2);
+  cursor:pointer;margin-top:12px;transition:border-color .22s,background .22s;
+}
+.dz-compact:hover,.dz-compact.over{border-color:var(--blue);background:rgba(59,130,246,.08)}
+.dz-badge{
+  width:40px;height:40px;border-radius:12px;background:rgba(59,130,246,.14);
+  color:var(--blue);display:grid;place-items:center;flex:none;
+}
+.dz-compact-txt{flex:1;min-width:0}
+.dz-compact-txt b{display:block;font-size:13.5px}
+.dz-compact-txt span{display:block;font-size:12px;color:var(--mute)}
+
+/* ===== HERO & CACHE RESTORE BANNER ===== */
+.hero{
+  border:1px solid var(--line);background:var(--panel);border-radius:26px;
+  padding:42px 24px;text-align:center;display:flex;flex-direction:column;
+  align-items:center;gap:12px;animation:pin .35s var(--snap);
+}
+.hero h2{margin:6px 0 0;font-size:20px}
+.hero p{margin:0;max-width:460px;color:var(--mute);font-size:13.5px}
+.hero-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+
+.cache-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-radius:16px;border:1px solid rgba(59,130,246,.32);
+  background:rgba(59,130,246,.08);margin-bottom:16px;
+}
+.cache-bar b{display:block;font-size:13.5px}
+.cache-bar small{display:block;font-size:12px}
+
+/* ===== FILE PREVIEW MODAL ===== */
+.pvc{
+  width:min(760px,95vw);max-height:86vh;background:var(--panel);
+  border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;
+  overflow:hidden;animation:pin .28s var(--snap);box-shadow:0 30px 80px rgba(0,0,0,.48);
+}
+.pvh{
+  display:flex;align-items:center;gap:10px;padding:12px 16px;
+  border-bottom:1px solid var(--line);background:var(--panel2);
+}
+.pv-nav{display:flex;align-items:center;gap:4px;flex:none}
+.pv-cnt{font-size:12px;color:var(--mute);min-width:40px;text-align:center;font-weight:600}
+.pvb{
+  padding:20px;overflow:auto;flex:1;display:grid;place-items:center;
+  background:var(--bg);min-height:240px;
+}
+.pvb img{max-width:100%;max-height:62vh;border-radius:14px;object-fit:contain;box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.pvb video,.pvb audio{max-width:100%;max-height:62vh;border-radius:14px;width:100%}
+.pvb iframe{width:100%;height:62vh;border:0;border-radius:14px;background:#fff}
+.pvb pre{
+  width:100%;margin:0;white-space:pre-wrap;word-break:break-word;
+  font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;
+  background:var(--panel);padding:16px;border-radius:14px;border:1px solid var(--line);text-align:left;
+}
+.pv-foot{
+  display:none;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel);
+}
+.pv-foot button{flex:1;min-height:42px}
+
+/* ===== NOTES & SETTINGS ===== */
+.notes{display:grid;grid-template-columns:240px 1fr;gap:16px;animation:pin .32s var(--snap)}
+.nl{display:flex;flex-direction:column;gap:8px}
+.ncard{
+  text-align:left;border:1px solid var(--line);background:var(--panel);
+  border-radius:15px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;
+}
+.ncard.on{border-color:var(--blue)}
+.ncard small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ne{display:flex;flex-direction:column;gap:10px}
+.ne textarea{
+  min-height:300px;resize:vertical;border-radius:16px;padding:14px;line-height:1.6;
+  border:1px solid var(--line);background:var(--panel);outline:0;
+}
+.ne textarea:focus{border-color:var(--blue)}
+.nact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.set{max-width:740px;display:flex;flex-direction:column;gap:16px}
+.set .scard{padding:6px 20px 8px;display:block}
+.set .scard h2{font-size:15px;margin:14px 0 4px}
+.srow{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:16px;padding:14px 0;border-top:1px solid var(--line);
+}
+.set .scard h2 + .srow{border-top:0}
+.srow p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
+.selc,.fld{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;outline:0}
+.fld:focus,.selc:focus{border-color:var(--blue)}
+
+.tg{
+  width:42px;height:24px;border-radius:99px;border:0;background:var(--line);
+  position:relative;cursor:pointer;flex:none;transition:background .25s;
+}
+.tg i{
+  position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:#fff;transition:transform .3s var(--snap);box-shadow:0 1px 3px rgba(0,0,0,.3);
+}
+.tg[aria-checked="true"]{background:var(--blue)}
+.tg[aria-checked="true"] i{transform:translateX(18px)}
+
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:9px;cursor:pointer;font-size:13px;transition:all .2s}
+.seg .on{background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.15);font-weight:600}
+
+.kbd-list{display:flex;flex-direction:column;gap:8px}
+.kbd-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:12px;background:var(--bg)}
+.kbd-row kbd{
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:3px 8px;font:600 12px Inter,ui-monospace,monospace;
+}
+
+.fi{display:block;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.14))}
+
+/* ===== MOBILE SHELL & HORIZONTAL SCROLL CAROUSEL ===== */
+#tabs,#scrim{display:none}
+@media (max-width:1000px){
+  .app,.app.noL{display:block}
+  aside#side{
+    display:flex;position:fixed;left:0;top:0;bottom:0;width:274px;z-index:86;
+    transform:translateX(-105%);transition:transform .4s var(--snap);
+    padding-top:calc(16px + env(safe-area-inset-top));
+  }
+  .noL #side{visibility:visible}
+  .app.drawer #side{transform:none;box-shadow:0 0 60px rgba(0,0,0,.45)}
+  #scrim{
+    display:block;position:fixed;inset:0;background:rgba(6,8,16,.46);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    z-index:85;opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  .app.drawer ~ #scrim{opacity:1;pointer-events:auto}
+  main{padding:10px 14px calc(96px + env(safe-area-inset-bottom));height:100%}
+  .hm{display:none!important}
+  .cols{grid-template-columns:1fr}
+  .toast{bottom:96px}
+  #dl-tray{bottom:92px;right:12px}
+  #tabs{
+    display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:75;background:var(--panel);border:1px solid var(--line);border-radius:24px;
+    padding:5px;box-shadow:0 4px 16px rgba(0,0,0,.12);justify-content:space-around;
+  }
+  #tabs button{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+    border:0;background:none;padding:7px 0;border-radius:16px;font-size:10.5px;
+    font-weight:500;color:var(--mute);cursor:pointer;transition:all .25s var(--snap);
+  }
+  #tabs button.on{color:var(--blue);background:rgba(59,130,246,.12)}
+}
+
+@media (max-width:768px){
+  /* Phone Horizontal Folder Scroll Carousel with Minimal Bottom Glow & Full Last-Card Runway */
+  .grid{
+    display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;
+    gap:14px;padding:12px calc(100vw - min(64vw,236px) - 14px) 16px 14px;margin:0 -14px;
+    scroll-snap-type:x mandatory;scroll-padding-left:14px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .grid::-webkit-scrollbar{display:none}
+  .grid .folder{
+    flex:0 0 64vw;max-width:236px;min-width:184px;scroll-snap-align:start;
+    transform:scale(.88);opacity:.62;
+    transition:transform .42s var(--snap),opacity .42s var(--snap),box-shadow .42s var(--snap);
+  }
+  .grid .folder.scroll-near{transform:scale(.93);opacity:.82}
+  .grid .folder.scroll-active{
+    transform:scale(1);opacity:1;
+    box-shadow:0 5px 12px rgba(59,130,246,.14);
+  }
+  .grid .folder.scroll-active::before{opacity:1}
+  .grid .folder.scroll-active .paper{opacity:1;transform:translateY(-6%) scale(1)}
+  .grid .folder.scroll-active .paper span{opacity:1;transform:none}
+  .grid .folder.scroll-active .paper.back{opacity:1;transform:translateY(-2%) rotate(-3deg) scale(.97)}
+  .grid .folder.scroll-active .front{background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.06) 85%)}
+  .grid .folder.scroll-active .meta b,.grid .folder.scroll-active .meta i{color:#fff}
+  .grid .folder.scroll-active .meta s{color:rgba(255,255,255,.78)}
+
+  /* Phone Bottom Sheet Modals */
+  .ovl{padding:0;align-items:end}
+  .upc,.dlg,.pvc{
+    width:100vw;max-width:100vw;border-radius:26px 26px 0 0;
+    max-height:90dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+    animation:sheetUp .3s var(--snap);border-left:0;border-right:0;border-bottom:0;
+  }
+  .pvc{padding:0}
+  .pv-foot{display:flex;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  @keyframes sheetUp{from{transform:translateY(32px);opacity:0}}
+
+  /* Phone Action Bar & Responsive Inputs */
+  .bar{flex-direction:column;align-items:stretch;gap:10px;margin:4px 0 14px}
+  .bar > h1{flex:none}
+  .acts-wrap{width:100%}
+  .acts-group{width:100%}
+  .acts-group .btn,.acts-group .ghost{flex:1 1 auto;padding:9px 10px;font-size:12.5px}
+  .acts-group.out{left:0;right:0}
+
+  .notes{grid-template-columns:1fr}
+  .srow{flex-wrap:wrap}
+  .np{right:10px;width:calc(100vw - 20px)}
+  .pop{width:min(290px,calc(100vw - 28px))}
+  input,select,textarea{font-size:16px}
+  .otp-box{height:48px;font-size:19px}
+  .hero{padding:28px 16px}
+  .hero-acts{width:100%;flex-direction:column}
+  .hero-acts button{width:100%;min-height:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside id="side"></aside>
+  <main>
+    <div class="top">
+      <button class="ib" id="tL" aria-label="Toggle sidebar"></button>
+      <button class="ib" id="back" aria-label="Go back (Shift+Backspace)"></button>
+      <div class="crumb" id="crumb"></div>
+      <button class="ib hm" id="kb-btn" aria-label="Keyboard shortcuts (?)"></button>
+      <button class="ib" id="bell" aria-label="Notifications"></button>
+      <button class="ib" id="thm" aria-label="Switch theme"></button>
+    </div>
+    <div class="bar">
+      <h1 id="title" class="mq"><span></span></h1>
+      <div class="acts-wrap" id="acts-wrap"></div>
+    </div>
+    <div class="row" id="tools">
+      <label class="inp" id="srch"></label>
+      <button class="ghost" id="fbtn"></button>
+      <div class="pop" id="pop"></div>
+    </div>
+    <div class="stage"><div id="view"></div></div>
+  </main>
+</div>
+
+<div class="ctx" id="ctx"></div>
+<div class="ctx-sub" id="ctx-sub"></div>
+<div class="toast" id="toast"></div>
+<div id="dl-tray"></div>
+<div class="np" id="np"></div>
+<nav id="tabs"></nav>
+<div id="scrim"></div>
+
+<input type="file" id="fin" multiple hidden>
+<input type="file" id="fin2" multiple hidden>
+<input type="file" id="fdir" webkitdirectory directory multiple hidden>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* ===== ICONS & BRAND LOGO ===== */
+const IC = {
+  home:"M3 11l9-8 9 8M5 10v10h14V10",
+  folder:"M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z",
+  notes:"M6 3h9l4 4v14H6zM14 3v5h5",
+  set:"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4",
+  bell:"M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0",
+  back:"M15 18l-6-6 6-6",
+  next:"M9 6l6 6-6 6",
+  panel:"M4 5h16v14H4zM9 5v14",
+  search:"M21 21l-4.3-4.3M11 18a7 7 0 100-14 7 7 0 000 14z",
+  filt:"M4 7h16M7 12h10M10 17h4",
+  open:"M14 3h7v7M10 14L21 3M21 14v7H3V3h7",
+  edit:"M4 20h4L19 9l-4-4L4 16z",
+  copy:"M9 9h11v11H9zM5 15V4h11",
+  plus:"M12 5v14M5 12h14",
+  trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  x:"M6 6l12 12M18 6L6 18",
+  chk:"M5 12l5 5L20 7",
+  chev:"M6 9l6 6 6-6",
+  sun:"M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon:"M21 13A9 9 0 1111 3a7 7 0 0010 10z",
+  share:"M12 3v12M8 7l4-4 4 4M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4",
+  up:"M12 15V3M7 8l5-5 5 5M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2",
+  dl:"M12 3v12M7 10l5 5 5-5M4 19h16",
+  pause:"M9 6v12M15 6v12",
+  play:"M8 5l11 7-11 7z",
+  drive:"M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h18M7 16h.01M11 16h.01",
+  ref:"M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5",
+  sel:"M9 11l3 3L20 6M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9",
+  move:"M5 12h14M13 6l6 6-6 6",
+  tag:"M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01",
+  kb:"M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM7 10h.01M11 10h.01M15 10h.01M17 10h.01M8 14h8",
+  paste:"M9 4h6v3H9zM7 5H5v16h14V5h-2"
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24"><path d="${IC[k] || ""}"/></svg>`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const logo = (s, id) => `<svg width="${s}" height="${Math.round(s*.75)}" viewBox="0 0 120 90" role="img" aria-label="KATair logo"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="10" y1="82" x2="112" y2="8"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs><g fill="url(#${id})"><circle cx="30" cy="58" r="22"/><circle cx="62" cy="34" r="28"/><circle cx="92" cy="56" r="24"/><rect x="30" y="50" width="62" height="30"/></g><g stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"><path d="M49 38v34"/><path d="M52 55l24-19M52 55l24 19"/></g><rect x="8" y="51" width="38" height="8" rx="4" fill="#fff"/></svg>`;
+
+/* Set dynamic SVG favicon */
+(() => {
+  try{
+    const link = document.createElement("link");
+    link.rel = "icon"; link.type = "image/svg+xml";
+    link.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="82" x2="112" y2="8"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs><g fill="url(#g)"><circle cx="30" cy="58" r="22"/><circle cx="62" cy="34" r="28"/><circle cx="92" cy="56" r="24"/><rect x="30" y="50" width="62" height="30"/></g><g stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"><path d="M49 38v34"/><path d="M52 55l24-19M52 55l24 19"/></g><rect x="8" y="51" width="38" height="8" rx="4" fill="#fff"/></svg>`);
+    document.head.appendChild(link);
+  }catch(e){}
+})();
+
+/* ===== AUTO-DETECT & ANIMATE LONG NAMES WITH TRACK MARQUEE ===== */
+let _mqRaf = 0;
+function refreshMarquees(root = document){
+  if(_mqRaf) cancelAnimationFrame(_mqRaf);
+  _mqRaf = requestAnimationFrame(() => {
+    _mqRaf = 0;
+    root.querySelectorAll(".mq").forEach(el => {
+      const inner = el.firstElementChild;
+      if(!inner) return;
+      el.classList.remove("scrolling");
+      const overflow = inner.scrollWidth - el.clientWidth;
+      if(overflow > 2 && el.clientWidth > 0){
+        const dist = overflow + 10;
+        const dur = Math.max(4.4, Math.min(18, dist / 34 + 3.0));
+        el.style.setProperty("--mq-dist", `-${dist}px`);
+        el.style.setProperty("--mq-dur", `${dur.toFixed(2)}s`);
+        el.classList.add("scrolling");
+      } else {
+        el.style.removeProperty("--mq-dist");
+        el.style.removeProperty("--mq-dur");
+      }
+    });
+  });
+}
+
+/* ===== FORMATTERS & FILE-TYPE COLORS ===== */
+const KB = 1024, MB = 1048576, GB = 1073741824;
+const TODAY = new Date().toLocaleDateString("en-GB");
+const fmt = b => b >= GB ? (b/GB).toFixed(2) + " GB" : b >= MB ? (b/MB).toFixed(1) + " MB" : b >= KB ? Math.round(b/KB) + " KB" : Math.max(0, Math.round(b)) + " B";
+const ext = n => (String(n).includes(".") ? String(n).split(".").pop() : "FILE").slice(0, 4).toUpperCase();
+const catOf = n => {
+  const e = ext(n).toLowerCase();
+  if(["png","jpg","jpeg","gif","webp","svg","heic","bmp","avif"].includes(e)) return "img";
+  if(["pdf","doc","docx","txt","md","csv","xls","xlsx","ppt","pptx","json","js","ts","html","css","py"].includes(e)) return "doc";
+  return "oth";
+};
+const FC = {
+  pdf:"#e5001c",xlsx:"#00b06b",xls:"#00b06b",csv:"#00b06b",sql:"#0a7fd1",
+  html:"#ff5a0a",htm:"#ff5a0a",rar:"#8a5cff",zip:"#f59e0b",heic:"#2f7bff",
+  png:"#2f7bff",jpg:"#2f7bff",jpeg:"#2f7bff",gif:"#2f7bff",webp:"#2f7bff",
+  svg:"#2f7bff",doc:"#2b6cf0",docx:"#2b6cf0",ppt:"#f0543a",pptx:"#f0543a",
+  md:"#64748b",txt:"#64748b",json:"#f59e0b",mp4:"#e11d8f",mov:"#e11d8f",
+  mp3:"#14b8a6",wav:"#14b8a6",js:"#eab308",ts:"#3178c6",py:"#3b82f6",css:"#0ea5e9"
+};
+const colorForFile = name => FC[ext(name).toLowerCase()] || "#6366f1";
+function fileGlyph(e){
+  const w = 'fill="#fff"';
+  if(/^(png|jpe?g|gif|webp|svg|heic|avif)$/.test(e)) return `<path d="M9 26l7-10 7 10zM16 26l6-8 7 8z" ${w}/>`;
+  if(/^(xlsx?|csv)$/.test(e)) return `<g ${w}><rect x="9" y="11" width="8" height="8" rx="2"/><rect x="19" y="11" width="8" height="8" rx="2"/><rect x="9" y="21" width="8" height="8" rx="2"/><rect x="19" y="21" width="8" height="8" rx="2"/></g>`;
+  if(/^(zip|rar)$/.test(e)) return `<rect x="9" y="12" width="18" height="14" rx="3" ${w}/>`;
+  if(/^(mp4|mov)$/.test(e)) return `<path d="M13 13l12 7-12 7z" ${w}/>`;
+  return `<rect x="9" y="13" width="18" height="3.6" rx="1.8" ${w}/><rect x="9" y="20" width="12" height="3.6" rx="1.8" ${w}/>`;
+}
+function fico(name, s = 34){
+  const e = ext(name).toLowerCase(), c = colorForFile(name), L = e.toUpperCase().slice(0, 4);
+  return `<svg class="fi" width="${s}" height="${Math.round(s*1.125)}" viewBox="0 0 64 72" aria-hidden="true"><path d="M12 0H44L64 20V60A12 12 0 0152 72H12A12 12 0 010 60V12A12 12 0 0112 0Z" fill="${c}"/><path d="M44 0L64 20H52A8 8 0 0144 12Z" fill="#fff" fill-opacity=".4"/>${fileGlyph(e)}<text x="32" y="58" text-anchor="middle" font-size="${L.length>3?13:17}" font-weight="700" fill="#fff" font-family="Inter,system-ui,sans-serif">${L}</text></svg>`;
+}
+
+/* ===== APPLICATION STATE (0 PRE-POPULATED DUMMY FOLDERS) ===== */
+let F = [];
+const PREFS = Object.assign({
+  autoSyncDisk: true,
+  autoCleanCache: true,
+  autoSaveRecv: true,
+  deviceName: "KATair Device",
+  defaultView: "grid",
+  theme: "system"
+}, JSON.parse(localStorage.getItem("katair_prefs") || localStorage.getItem("katari_prefs") || "{}"));
+if(PREFS.deviceName === "KAtari Device") PREFS.deviceName = "KATair Device";
+const savePrefs = () => localStorage.setItem("katair_prefs", JSON.stringify(PREFS));
+
+const S = {
+  page: "grid", cur: null, sel: null, sort: "def", tag: "", q: "",
+  stack: [], clip: null, seq: 1, L: true, tr: 0,
+  root: [], notes: [], note: null, trash: [],
+  storageExpanded: false, upDest: null, pick: null,
+  multiSelect: false, selectedFiles: new Set(), selectedFolders: new Set(),
+  cat: { doc: 0, img: 0, oth: 0 },
+  storage: {
+    connected: false, mode: "none", name: "",
+    rootHandle: null, pendingHandle: null, needsPermission: false,
+    hasCache: false, cacheSavedAt: 0, cacheExpiresAt: 0
+  }
+};
+
+const NT = [];
+const byId = id => F.find(f => f.id == id);
+const flist = pid => pid ? (byId(pid) || { files: [] }).files : S.root;
+const destName = d => byId(d) ? byId(d).n : (S.storage.name || "KATair Drive");
+const ago = t => {
+  const m = Math.round((Date.now() - t) / 6e4);
+  return m < 1 ? "Just now" : m < 60 ? m + "m ago" : Math.round(m / 60) + "h ago";
+};
+
+function recalcStorageStats(){
+  let doc = 0, img = 0, oth = 0;
+  const add = r => {
+    const k = catOf(r.name), sz = r.size || 0;
+    if(k === "doc") doc += sz; else if(k === "img") img += sz; else oth += sz;
+  };
+  S.root.forEach(add);
+  F.forEach(f => {
+    let bytes = 0;
+    f.files.forEach(r => { add(r); bytes += (r.size || 0); });
+    f.c = f.files.length; f.mb = bytes / MB; f.s = fmt(bytes);
+  });
+  S.cat = { doc, img, oth };
+}
+
+function revokeWorkspaceUrls(){
+  const clean = r => { if(r && r.url){ try{ URL.revokeObjectURL(r.url); }catch(e){} r.url = null; } };
+  S.root.forEach(clean);
+  F.forEach(f => f.files.forEach(clean));
+  S.trash.forEach(t => { if(t.kind === "file") clean(t.item); else if(t.item?.files) t.item.files.forEach(clean); });
+}
+
+/* ===== 2-DAY AUTO-CLEANING STORAGE ACCESS CACHE (IndexedDB) ===== */
+const CACHE_DB_NAME = "katair_storage_cache_v1";
+const CACHE_STORE = "kv";
+const CACHE_TTL_MS = 2 * 24 * 60 * 60 * 1000; // 48 hours
+
+function openCacheDB(){
+  return new Promise((resolve, reject) => {
+    if(!window.indexedDB) return resolve(null);
+    const req = indexedDB.open(CACHE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if(!req.result.objectStoreNames.contains(CACHE_STORE)){
+        req.result.createObjectStore(CACHE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key){
+  try{
+    const db = await openCacheDB();
+    if(!db) return null;
+    return await new Promise((res, rej) => {
+      const tx = db.transaction(CACHE_STORE, "readonly");
+      const r = tx.objectStore(CACHE_STORE).get(key);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => rej(r.error);
+    });
+  }catch(e){ return null; }
+}
+async function idbSet(key, val){
+  try{
+    const db = await openCacheDB();
+    if(!db) return;
+    await new Promise((res, rej) => {
+      const tx = db.transaction(CACHE_STORE, "readwrite");
+      tx.objectStore(CACHE_STORE).put(val, key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }catch(e){}
+}
+async function idbDel(key){
+  try{
+    const db = await openCacheDB();
+    if(!db) return;
+    await new Promise((res, rej) => {
+      const tx = db.transaction(CACHE_STORE, "readwrite");
+      tx.objectStore(CACHE_STORE).delete(key);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }catch(e){}
+}
+
+async function saveStorageCache(includeHandle = true){
+  if(!S.storage.connected && !F.length && !S.root.length) return;
+  const now = Date.now();
+  const snap = {
+    savedAt: now,
+    expiresAt: now + CACHE_TTL_MS,
+    storageName: S.storage.name || "KATair Drive",
+    mode: S.storage.mode,
+    folders: F.map(f => ({
+      id: f.id, n: f.n, cr: f.cr, m: f.m, t: [...(f.t || [])],
+      files: f.files.map(r => ({ id: r.id, name: r.name, size: r.size, date: r.date, t: [...(r.t || [])], text: r.text ?? null }))
+    })),
+    root: S.root.map(r => ({ id: r.id, name: r.name, size: r.size, date: r.date, t: [...(r.t || [])], text: r.text ?? null }))
+  };
+  await idbSet("workspace_cache", snap);
+  if(includeHandle && S.storage.rootHandle) await idbSet("dir_handle", S.storage.rootHandle);
+  S.storage.hasCache = true;
+  S.storage.cacheSavedAt = now;
+  S.storage.cacheExpiresAt = snap.expiresAt;
+}
+
+async function cleanStorageCache(silent = false){
+  await idbDel("workspace_cache");
+  await idbDel("dir_handle");
+  S.storage.hasCache = false;
+  S.storage.cacheSavedAt = 0;
+  S.storage.cacheExpiresAt = 0;
+  S.storage.pendingHandle = null;
+  S.storage.needsPermission = false;
+  if(!silent) toast("Storage access cache cleaned");
+}
+
+async function restoreStorageCacheOnBoot(){
+  const snap = await idbGet("workspace_cache");
+  const handle = await idbGet("dir_handle");
+  if(!snap && !handle) return;
+  const now = Date.now();
+  if(PREFS.autoCleanCache && snap && snap.expiresAt && now > snap.expiresAt){
+    await cleanStorageCache(true);
+    notify("Storage cache auto-cleaned", "Expired after 2 days");
+    return;
+  }
+  if(handle){
+    try{
+      const perm = await handle.queryPermission({ mode: "readwrite" });
+      if(perm === "granted"){
+        S.storage.connected = true; S.storage.mode = "fsa"; S.storage.name = handle.name;
+        S.storage.rootHandle = handle; S.storage.hasCache = true;
+        S.storage.cacheSavedAt = snap?.savedAt || now;
+        S.storage.cacheExpiresAt = snap?.expiresAt || (now + CACHE_TTL_MS);
+        await scanDirectoryHandle(handle, true);
+        return;
+      }
+      S.storage.pendingHandle = handle;
+      S.storage.needsPermission = true;
+    }catch(e){}
+  }
+  if(snap){
+    F = (snap.folders || []).map(f => ({ ...f, c: f.files.length, mb: 0, s: "0 B", handle: null }));
+    S.root = (snap.root || []).map(r => ({ ...r }));
+    S.seq = Math.max(S.seq, ...F.map(f => f.id), ...S.root.map(r => r.id), ...F.flatMap(f => f.files.map(r => r.id)), 1) + 1;
+    S.storage.connected = true;
+    S.storage.mode = handle ? "fsa-cached" : (snap.mode || "cached");
+    S.storage.name = snap.storageName || "KATair Drive";
+    S.storage.hasCache = true;
+    S.storage.cacheSavedAt = snap.savedAt || now;
+    S.storage.cacheExpiresAt = snap.expiresAt || (now + CACHE_TTL_MS);
+    recalcStorageStats();
+  }
+}
+
+async function resumeCachedHandle(){
+  const h = S.storage.pendingHandle;
+  if(!h) return connectSystemStorage();
+  try{
+    const perm = await h.requestPermission({ mode: "readwrite" });
+    if(perm === "granted"){
+      S.storage.rootHandle = h; S.storage.pendingHandle = null;
+      S.storage.needsPermission = false; S.storage.mode = "fsa";
+      await scanDirectoryHandle(h);
+      toast("Resumed live access to “" + h.name + "”");
+    } else {
+      toast("Permission denied — still viewing cached snapshot");
+    }
+  }catch(e){ toast("Could not resume folder access"); }
+}
+
+/* ===== SYSTEM STORAGE ACCESS ===== */
+async function readFileRecord(file, handle = null){
+  const rec = {
+    id: ++S.seq, name: file.name, size: file.size || 0,
+    date: file.lastModified ? new Date(file.lastModified).toLocaleDateString("en-GB") : TODAY,
+    t: [], file, handle
+  };
+  const c = catOf(file.name);
+  if(c === "img" || /\.(pdf|mp4|webm|mov|mp3|wav|ogg)$/i.test(file.name)){
+    try{ rec.url = URL.createObjectURL(file); }catch(e){}
+  } else if(file.size < 4e5 && (/^text|json|javascript|xml/.test(file.type) || /\.(txt|md|csv|json|js|ts|html|css|py|log)$/i.test(file.name))){
+    try{ rec.text = await file.text(); }catch(e){}
+  }
+  return rec;
+}
+
+async function scanDirectoryHandle(dirHandle, silent = false){
+  revokeWorkspaceUrls();
+  F = []; S.root = [];
+  for await (const [name, handle] of dirHandle.entries()){
+    if(name.startsWith(".")) continue;
+    if(handle.kind === "file"){
+      try{
+        const f = await handle.getFile();
+        S.root.push(await readFileRecord(f, handle));
+      }catch(e){}
+    } else if(handle.kind === "directory"){
+      const folder = { id: ++S.seq, n: name, c: 0, s: "0 B", mb: 0, cr: TODAY, m: TODAY, t: ["Local"], files: [], handle };
+      try{
+        for await (const [cn, ch] of handle.entries()){
+          if(cn.startsWith(".") || ch.kind !== "file") continue;
+          try{
+            const f = await ch.getFile();
+            folder.files.push(await readFileRecord(f, ch));
+          }catch(e){}
+        }
+      }catch(e){}
+      F.push(folder);
+    }
+  }
+  F.sort((a, b) => a.n.localeCompare(b.n));
+  recalcStorageStats();
+  await saveStorageCache(true);
+  render();
+  if(!silent) notify("Linked “" + dirHandle.name + "”", `${F.length} folders · ${S.root.length} root files`);
+}
+
+async function connectSystemStorage(){
+  if(window.showDirectoryPicker){
+    try{
+      const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      S.storage.connected = true; S.storage.mode = "fsa"; S.storage.name = handle.name;
+      S.storage.rootHandle = handle; S.storage.pendingHandle = null; S.storage.needsPermission = false;
+      await scanDirectoryHandle(handle);
+      toast("Connected to “" + handle.name + "”");
+      return;
+    }catch(e){
+      if(e && e.name === "AbortError") return;
+    }
+  }
+  $("#fdir").click();
+}
+
+async function loadFallbackDirectory(fileList){
+  const arr = [...fileList];
+  if(!arr.length) return;
+  revokeWorkspaceUrls();
+  F = []; S.root = [];
+  const rootName = (arr[0].webkitRelativePath || "Local Folder").split("/")[0] || "Local Folder";
+  const map = new Map();
+  for(const file of arr){
+    const parts = (file.webkitRelativePath || file.name).split("/");
+    if(parts.some(p => p.startsWith("."))) continue;
+    const rec = await readFileRecord(file, null);
+    if(parts.length <= 2){
+      S.root.push(rec);
+    } else {
+      const sub = parts[1];
+      if(!map.has(sub)){
+        const nf = { id: ++S.seq, n: sub, c: 0, s: "0 B", mb: 0, cr: TODAY, m: TODAY, t: ["Local"], files: [], handle: null };
+        map.set(sub, nf); F.push(nf);
+      }
+      map.get(sub).files.push(rec);
+    }
+  }
+  F.sort((a, b) => a.n.localeCompare(b.n));
+  S.storage.connected = true; S.storage.mode = "fallback"; S.storage.name = rootName;
+  S.storage.rootHandle = null; S.storage.needsPermission = false;
+  recalcStorageStats();
+  await saveStorageCache(false);
+  render();
+  toast("Loaded “" + rootName + "”");
+  notify("Linked “" + rootName + "”", `${F.length} folders loaded`);
+}
+
+async function writeFileToStorage(file, folderId){
+  if(!PREFS.autoSyncDisk || S.storage.mode !== "fsa" || !S.storage.rootHandle) return null;
+  try{
+    let dir = S.storage.rootHandle;
+    if(folderId){
+      const f = byId(folderId);
+      if(f) dir = f.handle || await S.storage.rootHandle.getDirectoryHandle(f.n, { create: true });
+    }
+    const fh = await dir.getFileHandle(file.name, { create: true });
+    const w = await fh.createWritable();
+    await w.write(file);
+    await w.close();
+    return fh;
+  }catch(e){ return null; }
+}
+
+async function createDiskFolder(name){
+  if(!PREFS.autoSyncDisk || S.storage.mode !== "fsa" || !S.storage.rootHandle) return null;
+  try{ return await S.storage.rootHandle.getDirectoryHandle(name, { create: true }); }catch(e){ return null; }
+}
+
+/* ===== THEME, NOTIFICATIONS, TOAST & CLIPBOARD ===== */
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+};
+function applyTheme(t){
+  PREFS.theme = t; savePrefs();
+  if(t === "system") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  $("#thm").innerHTML = ic(isDark() ? "sun" : "moon");
+}
+function bellUpd(){
+  const n = NT.filter(x => !x.read).length;
+  $("#bell").innerHTML = ic("bell") + (n ? `<span class="bdg">${n}</span>` : "");
+}
+function notify(t, s){
+  NT.unshift({ id: ++S.seq, t, s, time: Date.now(), read: 0 });
+  if(NT.length > 30) NT.length = 30;
+  bellUpd();
+}
+function npRender(){
+  $("#np").innerHTML = `<div class="nph"><b>Notifications</b><button class="ib" data-act="clearnt" aria-label="Clear notifications" ${NT.length ? "" : "disabled"}>${ic("trash")}</button></div>` +
+    (NT.length ? NT.map(n => `<div class="ni ${n.read ? "" : "un"}"><span class="ni-ic">${ic("bell")}</span><div style="min-width:0;flex:1"><b class="mq"><span>${esc(n.t)}</span></b><small>${esc(n.s)} · ${ago(n.time)}</small></div></div>`).join("")
+      : `<p class="mute" style="padding:18px;text-align:center;margin:0">You’re all caught up.</p>`);
+  refreshMarquees($("#np"));
+}
+function toggleNp(){
+  const n = $("#np"), show = !n.classList.contains("show");
+  if(show){ npRender(); NT.forEach(x => x.read = 1); bellUpd(); }
+  n.classList.toggle("show", show);
+}
+function toast(m, undo){
+  const t = $("#toast");
+  t.innerHTML = `<span>${esc(m)}</span>` + (undo ? `<button>Undo</button>` : "");
+  t.classList.add("show");
+  if(undo) t.querySelector("button").onclick = () => { undo(); t.classList.remove("show"); };
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 3600);
+}
+function copyText(txt, okMsg){
+  const ta = document.createElement("textarea");
+  ta.value = txt; ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;left:-9999px;opacity:0";
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){}
+  ta.remove();
+  if(ok) toast(okMsg || "Copied");
+  else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast(okMsg || "Copied"), () => toast(txt));
+  else toast(txt);
+}
+
+/* ===== NAVIGATION & DIALOGS ===== */
+function clearMultiSelect(){
+  S.multiSelect = false;
+  S.selectedFiles.clear();
+  S.selectedFolders.clear();
+}
+function shutter(fn){
+  const v = $("#view");
+  if(S.tr || matchMedia("(prefers-reduced-motion:reduce)").matches){ fn(); return; }
+  S.tr = 1; v.classList.add("lv");
+  setTimeout(() => {
+    fn(); v.classList.remove("lv"); v.classList.add("en");
+    setTimeout(() => { v.classList.remove("en"); S.tr = 0; }, 320);
+  }, 150);
+}
+function nav(p, id = null){
+  if(p === S.page && (id || null) === S.cur) return;
+  clearMultiSelect();
+  shutter(() => {
+    S.stack.push({ page: S.page, cur: S.cur });
+    S.page = p; S.cur = id || null; render();
+  });
+}
+function back(){
+  if(!S.stack.length || isTransferLocked()) return;
+  clearMultiSelect();
+  shutter(() => {
+    const p = S.stack.pop();
+    S.page = p.page; S.cur = p.cur; render();
+  });
+}
+function go(p){
+  if(p === "share") return openShare("send");
+  if(p === "home"){
+    S.stack = []; clearMultiSelect();
+    return shutter(() => { S.page = "home"; S.cur = null; render(); });
+  }
+  const m = /^f(\d+)$/.exec(p);
+  if(m) return nav("folder", +m[1]);
+  nav(p);
+}
+function openF(id){
+  const el = $(`.folder[data-id="${id}"]`);
+  S.sel = id;
+  if(!el || innerWidth <= 768) return nav("folder", id);
+  el.classList.add("open");
+  setTimeout(() => nav("folder", id), matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 280);
+}
+function ask(title, val, okLabel, cb){
+  const o = document.createElement("div");
+  o.className = "ovl";
+  o.innerHTML = `<div class="dlg"><h3>${esc(title)}</h3><input value="${esc(val)}" maxlength="60" aria-label="${esc(title)}"><div class="dlg-foot"><button class="ghost" data-x>Cancel</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div></div>`;
+  document.body.appendChild(o);
+  const inp = o.querySelector("input"); inp.focus(); inp.select();
+  const done = yes => { if(yes && inp.value.trim()) cb(inp.value.trim()); o.remove(); };
+  o.onclick = e => {
+    if(e.target === o || e.target.dataset.x !== undefined) done(false);
+    if(e.target.dataset.ok !== undefined) done(true);
+  };
+  inp.onkeydown = e => {
+    if(e.key === "Enter") done(true);
+    if(e.key === "Escape") done(false);
+  };
+}
+
+/* ===== FOLDER, FILE, TRASH & MOVE OPERATIONS ===== */
+function newF(afterCb){
+  ask("New folder", "Untitled folder", "Create", async v => {
+    const handle = await createDiskFolder(v);
+    const n = { id: ++S.seq, n: v, c: 0, s: "0 B", mb: 0, cr: TODAY, m: TODAY, t: [], files: [], handle };
+    F.push(n); S.sel = n.id;
+    await saveStorageCache(false);
+    render();
+    toast("Created “" + v + "”");
+    if(afterCb) afterCb(n);
+  });
+}
+function dup(f){
+  const n = {
+    ...f, id: ++S.seq, n: f.n + " copy", t: [...(f.t || [])],
+    files: f.files.map(x => ({ ...x, id: ++S.seq })), m: TODAY, handle: null
+  };
+  F.splice(F.indexOf(f) + 1, 0, n);
+  S.sel = n.id;
+  recalcStorageStats(); saveStorageCache(false); render();
+  toast("Created “" + n.n + "”");
+}
+function del(f){
+  const i = F.indexOf(f);
+  if(i < 0) return;
+  const t = { id: ++S.seq, kind: "folder", item: f, idx: i };
+  F.splice(i, 1); S.trash.push(t);
+  if(S.sel === f.id) S.sel = null;
+  recalcStorageStats(); saveStorageCache(false); render();
+  toast("Moved “" + f.n + "” to trash", () => restore(t.id, true));
+}
+function fdel(r, pid, silent = false){
+  const a = flist(pid), i = a.indexOf(r);
+  if(i < 0) return null;
+  a.splice(i, 1);
+  const t = { id: ++S.seq, kind: "file", item: r, pid: pid || "" };
+  S.trash.push(t);
+  recalcStorageStats(); saveStorageCache(false);
+  if(!silent){ render(); toast("Moved “" + r.name + "” to trash", () => restore(t.id, true)); }
+  return t;
+}
+function restore(id, quiet){
+  const k = S.trash.findIndex(t => t.id == id);
+  if(k < 0) return;
+  const t = S.trash.splice(k, 1)[0];
+  if(t.kind === "folder"){
+    F.splice(Math.min(t.idx, F.length), 0, t.item);
+  } else {
+    const f = byId(t.pid);
+    if(f) f.files.push(t.item); else S.root.push(t.item);
+  }
+  recalcStorageStats(); saveStorageCache(false); render();
+  if(!quiet) toast("Restored");
+}
+function tagIt(o, label){
+  ask("Toggle tag for “" + label + "”", "", "Apply", v => {
+    o.t = o.t || [];
+    const i = o.t.findIndex(x => x.toLowerCase() === v.toLowerCase());
+    if(i >= 0){ o.t.splice(i, 1); toast("Removed tag “" + v + "”"); }
+    else { o.t.push(v); toast("Tagged with “" + v + "”"); }
+    saveStorageCache(false); render();
+  });
+}
+
+async function moveFilesToFolder(entries, destFolderId){
+  const destFolder = destFolderId ? byId(destFolderId) : null;
+  let moved = 0;
+  for(const { r, pid } of entries){
+    if(String(pid || "") === String(destFolderId || "")) continue;
+    const srcArr = flist(pid), idx = srcArr.indexOf(r);
+    if(idx < 0) continue;
+    srcArr.splice(idx, 1);
+    if(destFolder){ destFolder.files.push(r); destFolder.m = TODAY; }
+    else S.root.push(r);
+
+    // Sync real disk move when FSA is connected
+    if(PREFS.autoSyncDisk && S.storage.mode === "fsa" && S.storage.rootHandle && r.file){
+      try{
+        const newFh = await writeFileToStorage(r.file, destFolder ? destFolder.id : null);
+        if(newFh){
+          const srcDir = pid ? (byId(pid)?.handle) : S.storage.rootHandle;
+          if(srcDir && srcDir.removeEntry) await srcDir.removeEntry(r.name).catch(() => {});
+          r.handle = newFh;
+        }
+      }catch(e){}
+    }
+    moved++;
+  }
+  recalcStorageStats();
+  await saveStorageCache(false);
+  clearMultiSelect();
+  render();
+  if(moved){
+    const label = destFolder ? destFolder.n : (S.storage.name || "KATair Drive");
+    toast(`Moved ${moved} file${moved > 1 ? "s" : ""} to “${label}”`);
+  }
+}
+
+function openMoveModal(entries){
+  if(!entries.length) return;
+  const curPid = entries.length === 1 ? String(entries[0].pid || "") : null;
+  const o = document.createElement("div");
+  o.className = "ovl"; o.id = "mvm";
+  o.innerHTML = `<div class="dlg">
+    <h3>Move ${entries.length} file${entries.length > 1 ? "s" : ""}</h3>
+    <div class="mv-list">
+      <button class="mv-item" data-mv="" ${curPid === "" ? "disabled" : ""}>${ic("drive")}<span style="flex:1;min-width:0"><b class="mq"><span>${esc(S.storage.name || "KATair Drive")}</span></b><small>Root workspace</small></span></button>
+      ${F.map(f => `<button class="mv-item" data-mv="${f.id}" ${curPid === String(f.id) ? "disabled" : ""}>${ic("folder")}<span style="flex:1;min-width:0"><b class="mq"><span>${esc(f.n)}</span></b><small>${f.files.length} files</small></span></button>`).join("")}
+    </div>
+    <div class="dlg-foot">
+      <button class="ghost" data-mvnew>${ic("plus")}New folder</button>
+      <button class="ghost" data-x>Cancel</button>
+    </div>
+  </div>`;
+  document.body.appendChild(o);
+  refreshMarquees(o);
+  o.onclick = e => {
+    const b = e.target.closest("button");
+    if(e.target === o || (b && b.dataset.x !== undefined)) return o.remove();
+    if(b && b.dataset.mvnew !== undefined){
+      o.remove();
+      return newF(nf => moveFilesToFolder(entries, nf.id));
+    }
+    if(b && "mv" in b.dataset && !b.disabled){
+      o.remove();
+      moveFilesToFolder(entries, b.dataset.mv || null);
+    }
+  };
+}
+
+/* ===== GPU-COMPOSITED UPLOAD & LOCAL DOWNLOAD TRANSFER CARDS (5.5s SMOOTH) ===== */
+const MIN_ANIM_MS = 5500;
+const TX = []; // Upload queue
+const DL = []; // Local browser download tray
+let txRaf = 0, dlRaf = 0;
+
+function renderTransferCardHTML(t, kind){
+  const col = colorForFile(t.name);
+  const ratio = Math.max(0, Math.min(1, t.progress || 0));
+  const pct = Math.round(ratio * 100);
+  const doneBytes = Math.round((t.size || 0) * ratio);
+  const dash = 40.84, off = dash * (1 - ratio);
+
+  let metaHTML = "", actsHTML = "";
+  if(t.state === "done"){
+    metaHTML = `<span class="st-done">${ic("chk")}Completed</span><span>•</span><span>${fmt(t.size)}</span>` +
+      (t.verified === true ? `<span class="st-ver">Verified</span>` : "");
+    if(kind === "sh" && SH.mode === "recv" && t.blob){
+      actsHTML = `<button class="ghost" style="padding:5px 10px;font-size:12px" data-shsave="${t.id}">${ic("dl")}Save</button>`;
+    } else {
+      actsHTML = `<button class="tbtn del" data-tk="${kind}" data-ta="del" data-tid="${t.id}" aria-label="Remove">${ic("trash")}</button>`;
+    }
+  } else if(t.state === "active"){
+    metaHTML = `<span class="st-act">${esc(t.verb || "Uploading")}</span>
+      <svg class="cring" viewBox="0 0 18 18"><circle class="bg" cx="9" cy="9" r="6.5"/><circle class="fg" cx="9" cy="9" r="6.5" stroke-dasharray="${dash}" stroke-dashoffset="${off.toFixed(2)}"/></svg>
+      <span class="st-act t-pct">${pct}%</span><span>•</span><span class="t-bytes">${fmt(doneBytes)} of ${fmt(t.size)}</span>`;
+    actsHTML = `<button class="tbtn" data-tk="${kind}" data-ta="pause" data-tid="${t.id}" aria-label="Pause">${ic("pause")}</button>
+      <button class="tbtn-x" data-tk="${kind}" data-ta="cancel" data-tid="${t.id}" aria-label="Cancel">${ic("x")}</button>`;
+  } else if(t.state === "paused"){
+    metaHTML = `<span class="st-pause">Paused</span>
+      <svg class="cring" viewBox="0 0 18 18"><circle class="bg" cx="9" cy="9" r="6.5"/><circle class="fg" cx="9" cy="9" r="6.5" stroke-dasharray="${dash}" stroke-dashoffset="${off.toFixed(2)}"/></svg>
+      <span class="t-pct">${pct}%</span><span>•</span><span class="t-bytes">${fmt(doneBytes)} of ${fmt(t.size)}</span>`;
+    actsHTML = `<button class="tbtn" data-tk="${kind}" data-ta="resume" data-tid="${t.id}" aria-label="Resume">${ic("play")}</button>
+      <button class="tbtn-x" data-tk="${kind}" data-ta="cancel" data-tid="${t.id}" aria-label="Cancel">${ic("x")}</button>`;
+  } else {
+    metaHTML = `<span class="st-queue">Queued</span><span>•</span><span>0 B of ${fmt(t.size)}</span>`;
+    actsHTML = `<button class="tbtn" data-tk="${kind}" data-ta="resume" data-tid="${t.id}" aria-label="Start">${ic("play")}</button>
+      <button class="tbtn-x" data-tk="${kind}" data-ta="cancel" data-tid="${t.id}" aria-label="Cancel">${ic("x")}</button>`;
+  }
+
+  return `<div class="tcard ${t.state}" id="tc-${kind}-${t.id}" data-state="${t.state}" style="--tc-color:${col}">
+    <div class="tcard-wash" style="transform:scaleX(${ratio.toFixed(4)})"></div>
+    <div class="tcard-top">
+      ${fico(t.name, 34)}
+      <div class="tcard-mid">
+        <div class="tcard-name mq" title="${esc(t.name)}"><span>${esc(t.name)}</span></div>
+        <div class="tcard-meta">${metaHTML}</div>
+      </div>
+      <div class="tcard-acts">${actsHTML}</div>
+    </div>
+    <div class="tcard-bar"><i style="transform:scaleX(${ratio.toFixed(4)})"></i></div>
+  </div>`;
+}
+
+function patchTransferCardDOM(t, kind){
+  const el = document.getElementById(`tc-${kind}-${t.id}`);
+  if(!el) return;
+  if(el.dataset.state !== t.state){
+    el.outerHTML = renderTransferCardHTML(t, kind);
+    refreshMarquees();
+    return;
+  }
+  const ratio = Math.max(0, Math.min(1, t.progress || 0));
+  const wash = el.querySelector(".tcard-wash");
+  const bar = el.querySelector(".tcard-bar i");
+  const ring = el.querySelector(".cring .fg");
+  const pctEl = el.querySelector(".t-pct");
+  const bytesEl = el.querySelector(".t-bytes");
+  if(wash) wash.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  if(bar) bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  if(ring) ring.style.strokeDashoffset = (40.84 * (1 - ratio)).toFixed(2);
+  const pctStr = Math.round(ratio * 100) + "%";
+  if(pctEl && el._lastPct !== pctStr){ el._lastPct = pctStr; pctEl.textContent = pctStr; }
+  const bytesStr = `${fmt(Math.round((t.size || 0) * ratio))} of ${fmt(t.size)}`;
+  if(bytesEl && el._lastBytes !== bytesStr){ el._lastBytes = bytesStr; bytesEl.textContent = bytesStr; }
+}
+
+function syncTransferListDOM(list, containerId, kind){
+  const c = document.getElementById(containerId);
+  if(!c) return;
+  c.innerHTML = list.map(t => renderTransferCardHTML(t, kind)).join("");
+  refreshMarquees(c);
+}
+
+/* Upload Modal */
+function openUploadModal(dest){
+  S.upDest = dest;
+  if(!$("#upm")){
+    const o = document.createElement("div");
+    o.className = "ovl"; o.id = "upm";
+    o.innerHTML = `<div class="upc">
+      <div class="up-head">
+        <div class="up-icbox">${ic("up")}</div>
+        <div style="flex:1;min-width:0">
+          <h3>Upload Files</h3>
+          <p id="up-dest-lbl"></p>
+        </div>
+        <button class="ib" data-upx aria-label="Close">${ic("x")}</button>
+      </div>
+      <div class="dz-figma" id="up-dz" tabindex="0" role="button">
+        <b>Drag and drop file(s)</b>
+        <span>Any file format supported</span>
+        <div class="dz-or">OR</div>
+        <span class="btn">Choose File</span>
+      </div>
+      <div class="tlist" id="tx-list"></div>
+    </div>`;
+    document.body.appendChild(o);
+  }
+  $("#up-dest-lbl").textContent = "Uploading to " + destName(dest);
+  syncTransferListDOM(TX, "tx-list", "tx");
+}
+
+function enqueueUploads(files, dest){
+  openUploadModal(dest);
+  const hasActive = TX.some(x => x.state === "active");
+  files.forEach((file, idx) => {
+    TX.unshift({
+      id: ++S.seq, name: file.name, size: file.size || 0, file, dest,
+      verb: "Uploading", state: (!hasActive && idx === 0) ? "active" : "queued",
+      progress: 0, dur: Math.max(MIN_ANIM_MS, 5500 + Math.min((file.size || 0) / MB * 280, 9000)),
+      lastTs: performance.now()
+    });
+  });
+  syncTransferListDOM(TX, "tx-list", "tx");
+  ensureTxRunner();
+}
+
+function ensureTxRunner(){
+  if(txRaf) return;
+  const step = now => {
+    let active = TX.find(x => x.state === "active");
+    if(!active){
+      const next = [...TX].reverse().find(x => x.state === "queued");
+      if(next){
+        next.state = "active"; next.lastTs = now;
+        patchTransferCardDOM(next, "tx");
+        active = next;
+      }
+    }
+    if(!active){ txRaf = 0; return; }
+    const dt = Math.min(80, Math.max(0, now - (active.lastTs || now)));
+    active.lastTs = now;
+    active.progress = Math.min(1, active.progress + dt / active.dur);
+    if(active.progress >= 1){
+      active.state = "done"; active.progress = 1;
+      patchTransferCardDOM(active, "tx");
+      completeUpload(active);
+    } else {
+      patchTransferCardDOM(active, "tx");
+    }
+    txRaf = requestAnimationFrame(step);
+  };
+  txRaf = requestAnimationFrame(step);
+}
+
+async function completeUpload(item){
+  const rec = await readFileRecord(item.file, null);
+  const fh = await writeFileToStorage(item.file, item.dest);
+  if(fh) rec.handle = fh;
+  const f = byId(item.dest);
+  if(f){ f.files.push(rec); f.m = TODAY; } else S.root.push(rec);
+  recalcStorageStats();
+  await saveStorageCache(false);
+  notify("Uploaded “" + item.name + "”", "to " + destName(item.dest));
+  render();
+}
+
+/* Local File Download Queue (floating tray above backdrop blur) */
+function triggerBrowserSave(blob, filename){
+  try{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename || "download";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }catch(e){}
+}
+
+function startFileDownload(r){
+  if(!r) return;
+  const blob = r.file instanceof Blob
+    ? r.file
+    : new Blob([r.text || ("KATair file: " + r.name)], { type: "text/plain" });
+  const hasActive = DL.some(x => x.state === "active");
+  DL.unshift({
+    id: ++S.seq, name: r.name, size: blob.size || r.size || 0, blob,
+    verb: "Downloading", state: hasActive ? "queued" : "active",
+    progress: 0, dur: Math.max(MIN_ANIM_MS, 5500 + Math.min((blob.size || 0) / MB * 180, 6000)),
+    lastTs: performance.now()
+  });
+  syncTransferListDOM(DL, "dl-tray", "dl");
+  ensureDlRunner();
+}
+
+function ensureDlRunner(){
+  if(dlRaf) return;
+  const step = now => {
+    let active = DL.find(x => x.state === "active");
+    if(!active){
+      const next = [...DL].reverse().find(x => x.state === "queued");
+      if(next){
+        next.state = "active"; next.lastTs = now;
+        patchTransferCardDOM(next, "dl");
+        active = next;
+      }
+    }
+    if(!active){ dlRaf = 0; return; }
+    const dt = Math.min(80, Math.max(0, now - (active.lastTs || now)));
+    active.lastTs = now;
+    active.progress = Math.min(1, active.progress + dt / active.dur);
+    if(active.progress >= 1){
+      active.state = "done"; active.progress = 1;
+      patchTransferCardDOM(active, "dl");
+      triggerBrowserSave(active.blob, active.name);
+      notify("Downloaded “" + active.name + "”", "Saved to device");
+      toast("Downloaded “" + active.name + "”");
+    } else {
+      patchTransferCardDOM(active, "dl");
+    }
+    dlRaf = requestAnimationFrame(step);
+  };
+  dlRaf = requestAnimationFrame(step);
+}
+
+/* ===== HIGH-SPEED CROSS-DEVICE P2P FILE & FOLDER SHARING (ALTERSEND MODEL) ===== */
+const CODEA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const PEER_PREFIX = "katair-p2p-v3-";
+const ICE_CFG = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ]
+};
+const WEBRTC_CHUNK_SIZE = 65536;  // 64 KB fast SCTP chunk (auto-clamped to peer maxMessageSize)
+const LOCAL_CHUNK_SIZE = 262144;  // 256 KB ultra-fast same-browser chunk
+const DC_HIGH_WATER = 4 * MB;     // 4 MB pipeline saturation buffer
+const DC_LOW_WATER = 1 * MB;      // 1 MB refill trigger
+const MAX_HASH_BYTES = 80 * MB;
+
+const SH = {
+  mode: "send", step: 1, files: [], code: "", items: [],
+  err: "", otpState: "", otpMsg: "",
+  peer: null, conn: null, bc: null, transport: "peerjs",
+  curIdx: 0, autoTimer: null, autoSec: 8, peerReady: false,
+  paused: false, cancelled: false, wakeLock: null,
+  bytesDone: 0, bytesTotal: 0, startTime: 0, lastStatTs: 0,
+  peerName: "", histLocked: false, uiRaf: 0
+};
+
+const mkCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODEA[x % CODEA.length]).join("");
+
+function isTransferLocked(){
+  return Boolean($("#shm") && (SH.step === 2 || SH.step === 3));
+}
+function syncBackgroundLock(){
+  const locked = isTransferLocked();
+  $("#app")?.classList.toggle("bg-locked", locked);
+  $("#tabs")?.classList.toggle("bg-locked", locked);
+  if(locked && !SH.histLocked){
+    SH.histLocked = true;
+    try{ history.pushState({ katairTransferLock: true }, ""); }catch(e){}
+  } else if(!locked && SH.histLocked){
+    SH.histLocked = false;
+  }
+}
+
+function scheduleShUiUpdate(card){
+  if(SH.uiRaf) return;
+  SH.uiRaf = requestAnimationFrame(() => {
+    SH.uiRaf = 0;
+    if(card) patchTransferCardDOM(card, "sh");
+    updateTransferStats();
+  });
+}
+
+async function computeBlobHash(blob){
+  try{
+    if(!window.crypto?.subtle || !blob || blob.size > MAX_HASH_BYTES) return null;
+    const buf = await blob.arrayBuffer();
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }catch(e){ return null; }
+}
+
+async function acquireWakeLock(){
+  try{
+    if(navigator.wakeLock && !SH.wakeLock) SH.wakeLock = await navigator.wakeLock.request("screen");
+  }catch(e){}
+}
+function releaseWakeLock(){
+  try{ SH.wakeLock && SH.wakeLock.release(); }catch(e){}
+  SH.wakeLock = null;
+}
+
+function waitForPeerLib(maxMs = 3500){
+  if(window.Peer) return Promise.resolve(true);
+  return new Promise(res => {
+    const start = performance.now();
+    const id = setInterval(() => {
+      if(window.Peer){ clearInterval(id); res(true); }
+      else if(performance.now() - start >= maxMs){ clearInterval(id); res(false); }
+    }, 80);
+  });
+}
+
+async function toUint8(data){
+  if(data instanceof Uint8Array) return data;
+  if(data instanceof ArrayBuffer) return new Uint8Array(data);
+  if(ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  if(data instanceof Blob) return new Uint8Array(await data.arrayBuffer());
+  return null;
+}
+
+function updateTransferStats(){
+  const now = performance.now();
+  if(now - SH.lastStatTs < 180) return;
+  SH.lastStatTs = now;
+  const spEl = $("#sh-speed"), etaEl = $("#sh-eta");
+  if(!spEl || !etaEl) return;
+  if(SH.paused){ spEl.textContent = "Paused"; etaEl.textContent = "—"; return; }
+  const sec = Math.max(0.1, (now - SH.startTime) / 1000);
+  const bps = SH.bytesDone / sec;
+  spEl.textContent = bps > 0 ? `${fmt(bps)}/s` : "Starting…";
+  const rem = Math.max(0, SH.bytesTotal - SH.bytesDone);
+  if(bps > 100 && rem > 0){
+    const s = Math.ceil(rem / bps);
+    etaEl.textContent = s >= 60 ? `${Math.floor(s/60)}m ${s%60}s` : `${s}s`;
+  } else etaEl.textContent = rem === 0 ? "Finishing…" : "—";
+}
+
+function shClearTimers(){
+  if(SH.autoTimer){ clearInterval(SH.autoTimer); SH.autoTimer = null; }
+}
+function startSendAutoClose(){
+  shClearTimers();
+  SH.autoSec = 8;
+  SH.autoTimer = setInterval(() => {
+    SH.autoSec--;
+    const el = $("#sh-ac-txt");
+    if(el) el.textContent = `Auto-closing in ${SH.autoSec}s`;
+    if(SH.autoSec <= 0){ shClearTimers(); shClose(); }
+  }, 1000);
+}
+
+function shTear(){
+  shClearTimers();
+  releaseWakeLock();
+  if(SH.uiRaf){ cancelAnimationFrame(SH.uiRaf); SH.uiRaf = 0; }
+  SH.cancelled = true;
+  try{ SH.conn && SH.conn.close(); }catch(e){}
+  try{ SH.peer && SH.peer.destroy(); }catch(e){}
+  try{ SH.bc && SH.bc.close(); }catch(e){}
+  SH.conn = SH.peer = SH.bc = null; SH.peerReady = false;
+  syncBackgroundLock();
+}
+function shClose(){
+  if(SH.step === 3) shSendControl({ t: "cancel" });
+  SH.step = 1;
+  shTear();
+  const m = $("#shm");
+  if(m) m.remove();
+  syncBackgroundLock();
+}
+function shSendControl(payload){
+  const raw = JSON.stringify(payload);
+  try{
+    if(SH.transport === "peerjs" && SH.conn && SH.conn.open) SH.conn.send(raw);
+    else if(SH.bc) SH.bc.postMessage(raw);
+  }catch(e){}
+}
+function shFail(msg, toOtp = false){
+  shTear();
+  if(toOtp){
+    SH.mode = "recv"; SH.step = 1;
+    SH.otpState = "invalid"; SH.otpMsg = msg;
+    shRender();
+    return;
+  }
+  SH.err = msg; SH.step = 5;
+  shRender();
+}
+
+function openShare(mode = "send", entries = [], code = ""){
+  shClose();
+  Object.assign(SH, {
+    mode, step: 1, files: entries || [], code: code || "", items: [],
+    err: "", otpState: "", otpMsg: "", curIdx: 0, peerReady: false,
+    paused: false, cancelled: false, bytesDone: 0, bytesTotal: 0, peerName: ""
+  });
+  const o = document.createElement("div");
+  o.className = "ovl"; o.id = "shm";
+  o.innerHTML = `<div class="upc"></div>`;
+  document.body.appendChild(o);
+  shRender();
+  if(mode === "recv" && code && code.length === 6) shConnect(code);
+}
+
+function sendDriveFiles(fileEntries){
+  const list = fileEntries.map(({ r, folder }) => {
+    const f = r.file instanceof Blob
+      ? new File([r.file], r.name, { type: r.file.type || "application/octet-stream" })
+      : new File([r.text || ("KATair file: " + r.name)], r.name, { type: "text/plain" });
+    return { file: f, name: r.name, size: f.size, type: f.type, folder: folder || "" };
+  });
+  openShare("send", list);
+}
+function sendFolder(f){
+  if(!f || !f.files.length) return toast("Folder is empty — add files before sharing");
+  sendDriveFiles(f.files.map(r => ({ r, folder: f.n })));
+}
+
+function renderShareCards(items, kind){
+  return `<div class="tlist" id="sh-list">${items.map(t => renderTransferCardHTML(t, kind)).join("")}</div>`;
+}
+
+function otpHTML(){
+  const chars = (SH.code || "").padEnd(6, " ").split("");
+  const box = i => `<input class="otp-box" data-otp="${i}" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" value="${chars[i] === " " ? "" : esc(chars[i])}" aria-label="Code character ${i + 1}">`;
+  const st = SH.otpState;
+  const msg = SH.otpMsg || (st === "valid" ? "Code looks ready — tap Connect & Receive." : "Enter the 6-character code from the sending device.");
+  return `<div class="otp-wrap ${st}" id="otp-wrap">
+    <div class="otp-grp">${box(0)}${box(1)}${box(2)}</div>
+    <span class="otp-dash">—</span>
+    <div class="otp-grp">${box(3)}${box(4)}${box(5)}</div>
+  </div>
+  <div class="otp-hint ${st}" id="otp-hint">${esc(msg)}</div>`;
+}
+
+function shRender(){
+  const o = $("#shm .upc");
+  if(!o) return;
+  syncBackgroundLock();
+  const s = SH.step, m = SH.mode;
+  const head = `<div class="up-head">
+    <div class="up-icbox">${ic("share")}</div>
+    <div style="flex:1;min-width:0">
+      <h3>KATair Share</h3>
+      <p>Direct high-speed P2P transfer · No cloud limits</p>
+    </div>
+    <button class="ib" data-sx aria-label="Close">${ic("x")}</button>
+  </div>
+  ${s === 1 ? `<div class="seg sh-seg"><button data-sh="send" class="${m === "send" ? "on" : ""}">Send</button><button data-sh="recv" class="${m === "recv" ? "on" : ""}">Receive</button></div>` : ""}`;
+
+  let body = "";
+  if(s === 1 && m === "send"){
+    const totalBytes = SH.files.reduce((a, x) => a + (x.size || 0), 0);
+    const folderOpts = F.filter(f => f.files.length).map(f => `<option value="${f.id}">${esc(f.n)} (${f.files.length} files)</option>`).join("");
+    body = `<div class="dz-figma" id="sh-dz" tabindex="0" role="button">
+        <b>Drag and drop files to share</b>
+        <span>Sent directly peer-to-peer · End-to-end encrypted WebRTC</span>
+        <div class="dz-or">OR</div>
+        <span class="btn">Choose Files</span>
+      </div>
+      ${folderOpts ? `<div style="display:flex;gap:8px;margin-top:12px">
+        <select class="selc" id="sh-add-folder" style="flex:1;min-width:0"><option value="">+ Add folder from KATair Drive…</option>${folderOpts}</select>
+        <button class="ghost" data-sh="addfolder">Add</button>
+      </div>` : ""}
+      ${SH.files.length ? `<div class="fl-mini">${SH.files.map((x, i) => `<div>${fico(x.name, 24)}<div style="flex:1;min-width:0;overflow:hidden"><b class="mq"><span>${esc(x.name)}</span></b>${x.folder ? `<small class="mq"><span>Folder: ${esc(x.folder)}</span></small>` : ""}</div><small style="flex:none">${fmt(x.size)}</small><button class="ib" style="width:28px;height:28px" data-rm="${i}" aria-label="Remove">${ic("x")}</button></div>`).join("")}</div>` : ""}
+      <button class="btn primary" style="width:100%;margin-top:14px;min-height:44px" data-sh="make" ${SH.files.length ? "" : "disabled"}>Create Share Code${SH.files.length ? ` (${SH.files.length} · ${fmt(totalBytes)})` : ""}</button>`;
+  } else if(s === 1 && m === "recv"){
+    body = `${otpHTML()}
+      <button class="btn primary" style="width:100%;margin-top:8px;min-height:44px" data-sh="connect" ${SH.code.length === 6 && SH.otpState !== "invalid" ? "" : "disabled"}>Connect & Receive</button>`;
+  } else if(s === 2 && m === "send"){
+    const canWebShare = typeof navigator.share === "function";
+    body = `<div style="text-align:center">
+        <span class="p2p-pill ${SH.transport === "local" ? "local" : ""}"><i></i>${SH.peerReady ? "Direct Internet P2P Ready" : (SH.transport === "local" ? "Same-Browser Local Mode" : "Connecting P2P Signaling…")}</span>
+        <div class="sh-code-card">
+          <div class="code-box">${SH.code.slice(0, 3)} — ${SH.code.slice(3)}</div>
+          <div class="sh-code-sub">Enter this 6-character code on the receiving device</div>
+        </div>
+        <div class="sh-copy-row">
+          <button class="ghost" data-sh="copycode">${ic("copy")}Copy Code</button>
+          <button class="ghost" data-sh="copylink">${ic("share")}Copy Link</button>
+          ${canWebShare ? `<button class="btn primary" data-sh="webshare">${ic("share")}Share</button>` : ""}
+        </div>
+        <div class="radar"><i></i><i></i><i></i><span>Waiting for receiver to connect…</span></div>
+        <small>Keep this screen open until the transfer finishes (${SH.files.length} file${SH.files.length === 1 ? "" : "s"}).</small>
+      </div>`;
+  } else if(s === 2 && m === "recv"){
+    body = `<div style="text-align:center;padding:18px 0">
+      <div class="radar"><i></i><i></i><i></i><span>Connecting to ${esc(SH.code.slice(0, 3) + " — " + SH.code.slice(3))}…</span></div>
+      <button class="ghost" style="margin-top:12px;min-height:40px" data-sh="retry">Cancel</button>
+    </div>`;
+  } else if(s === 3){
+    body = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <b>${m === "send" ? "Sending directly…" : ("Receiving" + (SH.peerName ? " from " + esc(SH.peerName) : "…"))}</b>
+        <span class="p2p-pill ${SH.transport === "local" ? "local" : ""}"><i></i>${SH.transport === "local" ? "Local P2P" : "WebRTC P2P"}</span>
+      </div>
+      <div class="sh-stats">
+        <span>Speed: <b id="sh-speed">—</b></span>
+        <span>Remaining: <b id="sh-eta">—</b></span>
+        <span>Total: <b>${fmt(SH.bytesTotal)}</b></span>
+      </div>
+      ${renderShareCards(SH.items, "sh")}`;
+  } else if(s === 4){
+    const recvSavable = m === "recv" && SH.items.some(it => it.blob);
+    body = `<div style="text-align:center;padding:6px 0">
+        <div style="width:52px;height:52px;border-radius:50%;background:#22c55e;color:#fff;display:grid;place-items:center;margin:0 auto 10px">${ic("chk")}</div>
+        <h3 style="margin:0 0 4px">${m === "send" ? "Transfer Complete" : "Files Received"}</h3>
+        <p class="mute" style="margin:0 0 12px">${m === "send" ? "Delivered directly peer-to-peer." : "Added to KATair Drive. Tap Save to store on your device."}</p>
+        ${renderShareCards(SH.items, "sh")}
+        ${m === "send" && SH.autoTimer ? `<div class="auto-close-bar"><span id="sh-ac-txt">Auto-closing in ${SH.autoSec}s</span><button class="ghost" style="padding:5px 10px;font-size:12px" data-sh="keepopen">Keep open</button></div>` : ""}
+        <div class="sh-copy-row" style="margin-top:14px">
+          ${recvSavable && SH.items.length > 1 ? `<button class="ghost" data-sh="saveall">${ic("dl")}Save All</button>` : ""}
+          <button class="btn primary" data-sx>Done</button>
+        </div>
+      </div>`;
+  } else {
+    body = `<div style="text-align:center;padding:20px 0">
+      <p style="color:#ef4444;font-weight:500;margin:0 0 14px">${esc(SH.err || "Connection failed.")}</p>
+      <button class="btn primary" style="min-height:42px" data-sh="retry">Try again</button>
+    </div>`;
+  }
+
+  o.innerHTML = head + body;
+  refreshMarquees(o);
+  if(s === 1 && m === "recv") bindOtpInputs();
+}
+
+function bindOtpInputs(){
+  const boxes = [...$$("#otp-wrap .otp-box")];
+  if(!boxes.length) return;
+  const syncCode = (invalidChar = false) => {
+    const val = boxes.map(b => b.value.toUpperCase()).join("");
+    SH.code = val;
+    const wrap = $("#otp-wrap"), hint = $("#otp-hint"), btn = $('[data-sh="connect"]');
+    if(invalidChar){
+      SH.otpState = "invalid";
+      SH.otpMsg = "Characters 0, 1, I, and O are not used in KATair codes.";
+    } else if(val.length === 6){
+      const allAllowed = [...val].every(ch => CODEA.includes(ch));
+      SH.otpState = allAllowed ? "valid" : "invalid";
+      SH.otpMsg = allAllowed ? "Code looks ready — tap Connect & Receive." : "Invalid character in code.";
+    } else {
+      SH.otpState = "";
+      SH.otpMsg = "Enter the 6-character code from the sending device.";
+    }
+    if(wrap) wrap.className = "otp-wrap " + SH.otpState;
+    if(hint){ hint.className = "otp-hint " + SH.otpState; hint.textContent = SH.otpMsg; }
+    if(btn) btn.disabled = !(val.length === 6 && SH.otpState !== "invalid");
+  };
+
+  boxes.forEach((box, i) => {
+    box.oninput = () => {
+      const raw = box.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if(!raw){ box.value = ""; syncCode(); return; }
+      const ch = raw.slice(-1);
+      if(!CODEA.includes(ch)){
+        box.value = ""; syncCode(true); return;
+      }
+      box.value = ch;
+      if(i < 5) boxes[i + 1].focus();
+      syncCode();
+    };
+    box.onkeydown = e => {
+      if(e.key === "Backspace" && !box.value && i > 0){
+        boxes[i - 1].value = ""; boxes[i - 1].focus(); syncCode();
+      } else if(e.key === "ArrowLeft" && i > 0){ boxes[i - 1].focus(); }
+      else if(e.key === "ArrowRight" && i < 5){ boxes[i + 1].focus(); }
+      else if(e.key === "Enter" && SH.code.length === 6 && SH.otpState !== "invalid"){ shConnect(SH.code); }
+    };
+    box.onpaste = e => {
+      e.preventDefault();
+      const pasted = (e.clipboardData?.getData("text") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      let hadBad = false;
+      boxes.forEach((b, idx) => {
+        const ch = pasted[idx] || "";
+        if(ch && !CODEA.includes(ch)){ hadBad = true; b.value = ""; }
+        else b.value = ch;
+      });
+      const next = boxes.findIndex(b => !b.value);
+      boxes[next === -1 ? 5 : next].focus();
+      syncCode(hadBad);
+    };
+  });
+  const firstEmpty = boxes.findIndex(b => !b.value);
+  if(innerWidth > 768) boxes[firstEmpty === -1 ? 5 : firstEmpty].focus();
+}
+
+function parseCtrlMsg(d){
+  if(typeof d === "string"){
+    try{ return JSON.parse(d); }catch(e){ return null; }
+  }
+  if(d && typeof d === "object" && !(d instanceof ArrayBuffer) && !ArrayBuffer.isView(d) && !(d instanceof Blob) && d.t){
+    return d;
+  }
+  return null;
+}
+
+async function shMake(retryCount = 0){
+  shTear();
+  SH.cancelled = false;
+  SH.paused = false;
+  SH.code = mkCode();
+  SH.step = 2;
+  SH.peerReady = false;
+  SH.transport = "peerjs";
+  SH.bytesTotal = SH.files.reduce((a, x) => a + (x.size || 0), 0);
+  SH.bytesDone = 0;
+  SH.items = SH.files.map(x => ({
+    id: ++S.seq, name: x.name, size: x.size, folder: x.folder || "",
+    state: "queued", verb: "Sending", progress: 0
+  }));
+  shRender();
+
+  // 1. Local same-browser tab fallback via BroadcastChannel (zero-overhead raw ArrayBuffers)
+  try{
+    SH.bc = new BroadcastChannel(PEER_PREFIX + SH.code);
+    SH.bc.onmessage = e => {
+      const m = parseCtrlMsg(e.data);
+      if(!m) return;
+      if(m.t === "bc-hello" && SH.step === 2){
+        SH.transport = "local";
+        SH.step = 3; SH.startTime = performance.now(); shRender();
+        acquireWakeLock();
+        shSendOver(payload => SH.bc && SH.bc.postMessage(payload));
+      } else if(m.t === "pause"){ shSetPaused(true, true); }
+      else if(m.t === "resume"){ shSetPaused(false, true); }
+      else if(m.t === "cancel"){ shFail("Receiver cancelled the transfer."); }
+      else if(m.t === "ack"){ shFinishSend(); }
+    };
+  }catch(e){}
+
+  // 2. Cross-device Internet P2P via PeerJS (raw DataChannel mode for max throughput)
+  const hasPeer = await waitForPeerLib(3500);
+  if(SH.cancelled || SH.step !== 2) return;
+  if(hasPeer && window.Peer){
+    try{
+      const peer = SH.peer = new Peer(PEER_PREFIX + SH.code, { config: ICE_CFG });
+      peer.on("open", () => {
+        if(SH.cancelled) return;
+        SH.peerReady = true; SH.transport = "peerjs";
+        if(SH.step === 2) shRender();
+      });
+      peer.on("connection", conn => {
+        if(SH.step !== 2) return;
+        SH.conn = conn; SH.transport = "peerjs";
+        conn.on("open", () => {
+          if(conn.dataChannel) conn.dataChannel.binaryType = "arraybuffer";
+          SH.step = 3; SH.startTime = performance.now(); shRender();
+          acquireWakeLock();
+          shSendOver(payload => conn.send(payload), () => conn.dataChannel);
+        });
+        conn.on("data", d => {
+          const m = parseCtrlMsg(d);
+          if(!m) return;
+          if(m.t === "pause") shSetPaused(true, true);
+          else if(m.t === "resume") shSetPaused(false, true);
+          else if(m.t === "cancel") shFail("Receiver cancelled the transfer.");
+          else if(m.t === "ack") shFinishSend();
+        });
+        conn.on("close", () => { if(SH.step === 3 && !SH.cancelled) shFail("Peer disconnected during transfer."); });
+      });
+      peer.on("error", err => {
+        if(err && err.type === "unavailable-id" && retryCount < 3 && SH.step === 2){
+          return shMake(retryCount + 1);
+        }
+        SH.transport = "local";
+        if(SH.step === 2) shRender();
+      });
+    }catch(e){ SH.transport = "local"; shRender(); }
+  } else {
+    SH.transport = "local"; shRender();
+  }
+}
+
+function shSetPaused(paused, fromRemote = false){
+  SH.paused = paused;
+  const active = SH.items[SH.curIdx];
+  if(active && (active.state === "active" || active.state === "paused")){
+    active.state = paused ? "paused" : "active";
+    patchTransferCardDOM(active, "sh");
+  }
+  if(!fromRemote) shSendControl({ t: paused ? "pause" : "resume" });
+  updateTransferStats();
+}
+
+async function waitBufferLow(dc){
+  while(dc && dc.readyState === "open" && dc.bufferedAmount > DC_HIGH_WATER && !SH.cancelled){
+    await new Promise(resolve => {
+      try{
+        dc.bufferedAmountLowThreshold = DC_LOW_WATER;
+        let done = false;
+        const finish = () => { if(done) return; done = true; dc.onbufferedamountlow = null; resolve(); };
+        dc.onbufferedamountlow = finish;
+        setTimeout(finish, 25);
+      }catch(e){ setTimeout(resolve, 20); }
+    });
+  }
+}
+
+function resolveChunkSize(){
+  if(SH.transport === "local") return LOCAL_CHUNK_SIZE;
+  let sz = WEBRTC_CHUNK_SIZE;
+  try{
+    const maxMsg = SH.conn?.peerConnection?.sctp?.maxMessageSize;
+    if(maxMsg && maxMsg < sz) sz = Math.max(16384, Math.floor(maxMsg / 2));
+  }catch(e){}
+  return sz;
+}
+
+async function shSendOver(sendFn, getDC){
+  try{
+    sendFn(JSON.stringify({
+      t: "meta",
+      sender: PREFS.deviceName,
+      files: SH.files.map(x => ({ name: x.name, size: x.size, type: x.type, folder: x.folder || "" }))
+    }));
+    const chunkSize = resolveChunkSize();
+
+    for(let i = 0; i < SH.files.length; i++){
+      if(SH.cancelled) return;
+      SH.curIdx = i;
+      const src = SH.files[i], card = SH.items[i];
+      card.state = SH.paused ? "paused" : "active"; card.progress = 0;
+      patchTransferCardDOM(card, "sh");
+      sendFn(JSON.stringify({ t: "start", i }));
+
+      const hashPromise = computeBlobHash(src.file);
+      const total = src.file.size;
+      let off = 0, chunkCount = 0;
+      let nextPromise = total > 0 ? src.file.slice(0, Math.min(chunkSize, total)).arrayBuffer() : null;
+
+      while(off < total){
+        while(SH.paused && !SH.cancelled) await new Promise(r => setTimeout(r, 60));
+        if(SH.cancelled) return;
+        const dc = getDC && getDC();
+        if(dc){
+          if(dc.readyState !== "open") throw new Error("Channel closed");
+          if(dc.bufferedAmount > DC_HIGH_WATER) await waitBufferLow(dc);
+        }
+        const buf = await nextPromise;
+        if(SH.cancelled) return;
+        const sentLen = buf.byteLength;
+        off += sentLen;
+        nextPromise = off < total ? src.file.slice(off, Math.min(off + chunkSize, total)).arrayBuffer() : null;
+        sendFn(buf);
+        SH.bytesDone += sentLen;
+        card.progress = total ? Math.min(0.99, off / total) : 1;
+        scheduleShUiUpdate(card);
+        chunkCount++;
+        if(SH.transport === "local" && chunkCount % 16 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+
+      const sha256 = await hashPromise;
+      if(SH.cancelled) return;
+      sendFn(JSON.stringify({ t: "end", i, sha256 }));
+      card.state = "done"; card.progress = 1; card.verified = sha256 ? true : undefined;
+      patchTransferCardDOM(card, "sh");
+    }
+    if(!SH.cancelled) sendFn(JSON.stringify({ t: "done" }));
+  }catch(e){
+    if(!SH.cancelled) shFail("Transfer interrupted. Keep both screens active and try again.");
+  }
+}
+
+function shFinishSend(){
+  if(SH.step === 4) return;
+  releaseWakeLock();
+  SH.items.forEach(it => { it.state = "done"; it.progress = 1; });
+  SH.step = 4;
+  notify("Sent " + SH.files.length + " item" + (SH.files.length > 1 ? "s" : ""), "via KATair Share");
+  startSendAutoClose();
+  shRender();
+  setTimeout(() => {
+    try{ SH.conn && SH.conn.close(); SH.peer && SH.peer.destroy(); SH.bc && SH.bc.close(); }catch(e){}
+  }, 700);
+}
+
+async function shConnect(code){
+  code = (code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if(code.length !== 6) return;
+  shTear();
+  SH.cancelled = false; SH.paused = false;
+  SH.code = code; SH.step = 2; SH.items = []; SH.otpState = ""; SH.otpMsg = "";
+  shRender();
+  if(location.hash.includes("join-")){
+    try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+  }
+
+  let connected = false;
+  const timeoutId = setTimeout(() => {
+    if(!connected && SH.step === 2 && !SH.cancelled){
+      shFail("Code not found or sender is offline. Check the 6-character code.", true);
+    }
+  }, 15000);
+
+  // 1. Local BroadcastChannel
+  try{
+    SH.bc = new BroadcastChannel(PEER_PREFIX + code);
+    SH.bc.onmessage = e => {
+      if(!e.data) return;
+      if(!connected){
+        const m = parseCtrlMsg(e.data);
+        if(m && m.t === "meta"){ connected = true; clearTimeout(timeoutId); SH.transport = "local"; }
+      }
+      shHandleRecv(e.data, msg => SH.bc && SH.bc.postMessage(JSON.stringify(msg)));
+    };
+    SH.bc.postMessage(JSON.stringify({ t: "bc-hello" }));
+  }catch(e){}
+
+  // 2. PeerJS Cross-Device Internet P2P (raw binary mode)
+  const hasPeer = await waitForPeerLib(3500);
+  if(SH.cancelled || connected || SH.step !== 2) return;
+  if(hasPeer && window.Peer){
+    try{
+      const peer = SH.peer = new Peer({ config: ICE_CFG });
+      peer.on("open", () => {
+        if(connected || SH.cancelled) return;
+        const conn = SH.conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: "raw" });
+        conn.on("open", () => {
+          if(conn.dataChannel) conn.dataChannel.binaryType = "arraybuffer";
+          connected = true; clearTimeout(timeoutId); SH.transport = "peerjs";
+          acquireWakeLock();
+        });
+        conn.on("data", d => shHandleRecv(d, msg => conn.send(JSON.stringify(msg))));
+        conn.on("close", () => { if(SH.step === 3 && !SH.cancelled) shFail("Sender disconnected before transfer completed."); });
+      });
+      peer.on("error", err => {
+        if(!connected && err && err.type === "peer-unavailable"){
+          setTimeout(() => {
+            if(!connected && SH.step === 2 && !SH.cancelled){
+              clearTimeout(timeoutId);
+              shFail("Invalid code — no active sender found for " + code + ".", true);
+            }
+          }, 700);
+        }
+      });
+    }catch(e){}
+  }
+}
+
+async function shHandleRecv(rawData, sendAck){
+  if(!rawData || SH.cancelled) return;
+  const msg = parseCtrlMsg(rawData);
+
+  if(!msg){
+    const it = SH.items[SH.curIdx];
+    const u8 = await toUint8(rawData);
+    if(it && u8){
+      it.chunks.push(u8);
+      it.got += u8.byteLength;
+      SH.bytesDone += u8.byteLength;
+      it.progress = it.size ? Math.min(0.99, it.got / it.size) : 1;
+      scheduleShUiUpdate(it);
+    }
+    return;
+  }
+
+  if(msg.t === "pause"){ shSetPaused(true, true); return; }
+  if(msg.t === "resume"){ shSetPaused(false, true); return; }
+  if(msg.t === "cancel"){ shFail("Sender cancelled the transfer."); return; }
+
+  if(msg.t === "meta"){
+    SH.peerName = msg.sender || "";
+    SH.bytesTotal = msg.files.reduce((a, f) => a + (f.size || 0), 0);
+    SH.bytesDone = 0;
+    SH.startTime = performance.now();
+    SH.items = msg.files.map(f => ({
+      id: ++S.seq, name: f.name, size: f.size, type: f.type, folder: f.folder || "",
+      sha256: f.sha256 || null, got: 0, chunks: [], state: "queued", verb: "Downloading", progress: 0
+    }));
+    SH.step = 3; shRender();
+    acquireWakeLock();
+  } else if(msg.t === "start"){
+    SH.curIdx = msg.i;
+    const it = SH.items[msg.i];
+    if(it){ it.state = SH.paused ? "paused" : "active"; patchTransferCardDOM(it, "sh"); }
+  } else if(msg.t === "end"){
+    const it = SH.items[msg.i];
+    if(it){
+      it.blob = new Blob(it.chunks, { type: it.type || "application/octet-stream" });
+      it.chunks = [];
+      const expectedHash = msg.sha256 || it.sha256;
+      if(expectedHash){
+        const actual = await computeBlobHash(it.blob);
+        if(actual) it.verified = (actual === expectedHash);
+      }
+      it.state = "done"; it.progress = 1;
+      patchTransferCardDOM(it, "sh");
+    }
+  } else if(msg.t === "done"){
+    releaseWakeLock();
+    try{ sendAck({ t: "ack" }); }catch(e){}
+    for(const it of SH.items){
+      const blob = it.blob || new Blob();
+      const file = new File([blob], it.name, { type: it.type || "application/octet-stream" });
+      const rec = await readFileRecord(file, null);
+      rec.t = ["Received"];
+      if(it.folder){
+        let dest = F.find(f => f.n.toLowerCase() === it.folder.toLowerCase());
+        if(!dest){
+          const dh = await createDiskFolder(it.folder);
+          dest = { id: ++S.seq, n: it.folder, c: 0, s: "0 B", mb: 0, cr: TODAY, m: TODAY, t: ["Received"], files: [], handle: dh };
+          F.push(dest);
+        }
+        dest.files.push(rec); dest.m = TODAY;
+        await writeFileToStorage(file, dest.id);
+      } else {
+        S.root.push(rec);
+        await writeFileToStorage(file, null);
+      }
+      notify("Received “" + it.name + "”", it.folder ? ("into " + it.folder) : "via KATair Share");
+      if(PREFS.autoSaveRecv) triggerBrowserSave(blob, it.name);
+    }
+    recalcStorageStats();
+    await saveStorageCache(false);
+    SH.step = 4; render(); shRender();
+    setTimeout(shTear, 900);
+  }
+}
+
+/* ===== FILE PREVIEW MODAL (LEFT/RIGHT ARROWS + BACKDROP DISMISS) ===== */
+const PV = { list: [], idx: 0, pid: "" };
+function viewFile(r, pid = ""){
+  if(!r) return;
+  const arr = flist(pid);
+  PV.list = arr.length ? arr : [r];
+  PV.idx = Math.max(0, PV.list.findIndex(x => x.id === r.id));
+  PV.pid = pid;
+  if(!$("#pvm")){
+    const o = document.createElement("div");
+    o.className = "ovl"; o.id = "pvm";
+    document.body.appendChild(o);
+  }
+  renderPreview();
+}
+function closePreview(){
+  const p = $("#pvm");
+  if(!p) return;
+  p.classList.add("out");
+  setTimeout(() => p.remove(), 180);
+}
+function renderPreview(){
+  const o = $("#pvm");
+  if(!o) return;
+  const r = PV.list[PV.idx];
+  if(!r) return closePreview();
+  const e = ext(r.name).toLowerCase(), c = catOf(r.name);
+  let media = "";
+  if(r.url && c === "img"){
+    media = `<img src="${r.url}" alt="${esc(r.name)}">`;
+  } else if(r.url && e === "pdf"){
+    media = `<iframe src="${r.url}" title="${esc(r.name)}"></iframe>`;
+  } else if(r.url && /^(mp4|webm|mov)$/.test(e)){
+    media = `<video src="${r.url}" controls autoplay playsinline></video>`;
+  } else if(r.url && /^(mp3|wav|ogg)$/.test(e)){
+    media = `<div style="width:100%;max-width:440px;text-align:center">${fico(r.name, 56)}<audio src="${r.url}" controls style="margin-top:16px"></audio></div>`;
+  } else if(r.text != null){
+    media = `<pre>${esc(r.text || "(empty file)")}</pre>`;
+  } else {
+    media = `<div style="text-align:center;padding:30px 10px;max-width:100%">
+      ${fico(r.name, 64)}
+      <h3 class="mq" style="max-width:100%;margin:14px 0 4px"><span>${esc(r.name)}</span></h3>
+      <p class="mute" style="margin:0 0 16px">${fmt(r.size)} · Preview not available for .${esc(e)} files</p>
+      <button class="btn primary" data-pv="dl">${ic("dl")}Download file</button>
+    </div>`;
+  }
+
+  const multi = PV.list.length > 1;
+  o.innerHTML = `<div class="pvc">
+    <div class="pvh">
+      ${fico(r.name, 34)}
+      <div style="flex:1;min-width:0;overflow:hidden">
+        <b class="mq"><span>${esc(r.name)}</span></b>
+        <small>${fmt(r.size)} · ${r.date || TODAY}</small>
+      </div>
+      ${multi ? `<div class="pv-nav">
+        <button class="ib" data-pv="prev" aria-label="Previous file" ${PV.idx <= 0 ? "disabled" : ""}>${ic("back")}</button>
+        <span class="pv-cnt">${PV.idx + 1} / ${PV.list.length}</span>
+        <button class="ib" data-pv="next" aria-label="Next file" ${PV.idx >= PV.list.length - 1 ? "disabled" : ""}>${ic("next")}</button>
+      </div>` : ""}
+      <button class="ghost hm" data-pv="share">${ic("share")}Share</button>
+      <button class="ghost hm" data-pv="dl">${ic("dl")}Download</button>
+      <button class="ib" data-pv="close" aria-label="Close preview">${ic("x")}</button>
+    </div>
+    <div class="pvb" id="pvb-stage">${media}</div>
+    <div class="pv-foot">
+      <button class="ghost" data-pv="share">${ic("share")}Share</button>
+      <button class="btn primary" data-pv="dl">${ic("dl")}Download</button>
+    </div>
+  </div>`;
+  refreshMarquees(o);
+}
+
+/* ===== SHORTCUTS REFERENCE MODAL ===== */
+function openShortcutsModal(){
+  if($("#kbm")) return $("#kbm").remove();
+  const keys = [
+    ["Go back", "Shift + Backspace"],
+    ["Select all folders & files", "Ctrl / Cmd + A"],
+    ["Focus search bar", "/"],
+    ["Open KATair Share", "Alt + S"],
+    ["Create new folder", "Alt + N"],
+    ["Open selected folder", "Enter"],
+    ["Rename selected folder", "F2"],
+    ["Move selected folder to trash", "Delete"],
+    ["Next / Previous file in preview", "← / →"],
+    ["Close modal / Exit selection", "Esc"]
+  ];
+  const o = document.createElement("div");
+  o.className = "ovl"; o.id = "kbm";
+  o.innerHTML = `<div class="dlg">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Keyboard Shortcuts</h3>
+      <button class="ib" data-kbx aria-label="Close">${ic("x")}</button>
+    </div>
+    <div class="kbd-list">${keys.map(([l, k]) => `<div class="kbd-row"><span>${l}</span><kbd>${k}</kbd></div>`).join("")}</div>
+  </div>`;
+  document.body.appendChild(o);
+}
+
+/* ===== VIEWS ===== */
+function list(){
+  let l = F.filter(f => f.n.toLowerCase().includes(S.q.toLowerCase()) && (!S.tag || (f.t || []).includes(S.tag)));
+  if(S.sort === "name") l.sort((a, b) => a.n.localeCompare(b.n));
+  if(S.sort === "size") l.sort((a, b) => b.mb - a.mb);
+  if(S.sort === "notes") l.sort((a, b) => b.files.length - a.files.length);
+  return l;
+}
+
+function frow(r, pid){
+  const key = `${pid}:${r.id}`;
+  const picked = S.multiSelect && S.selectedFiles.has(key);
+  return `<div class="file ${picked ? "picked" : ""}" data-fid="${r.id}" data-pid="${pid}">
+    ${S.multiSelect ? `<span class="sel-chk ${picked ? "on" : ""}">${ic("chk")}</span>` : ""}
+    ${fico(r.name, 34)}
+    <div class="file-main">
+      <b class="mq" style="flex:1"><span>${esc(r.name)}</span></b>
+      ${(r.t && r.t.length) ? `<span class="file-tags">${r.t.map(t => `<span class="tg2">${esc(t)}</span>`).join("")}</span>` : ""}
+    </div>
+    <em>${fmt(r.size)}</em>
+  </div>`;
+}
+
+function gridHTML(){
+  const l = list();
+  const rootFiltered = S.root.filter(r => r.name.toLowerCase().includes(S.q.toLowerCase()));
+  if(!F.length && !S.root.length && !S.storage.connected) return connectHeroHTML();
+
+  let h = "";
+  if(S.storage.needsPermission){
+    h += `<div class="cache-bar">
+      <div style="min-width:0;flex:1">
+        <b class="mq"><span>Restored “${esc(S.storage.name)}” from 2-day cache</span></b>
+        <small>Click Resume Live Access to re-enable direct disk read/write.</small>
+      </div>
+      <button class="btn primary" data-act="resume-fs">${ic("drive")}Resume Live Access</button>
+    </div>`;
+  }
+
+  if(l.length){
+    if(PREFS.defaultView === "list"){
+      h += `<div class="files">${l.map(f => {
+        const picked = S.multiSelect && S.selectedFolders.has(f.id);
+        return `<div class="file ${picked ? "picked" : ""}" data-flist="${f.id}">
+          ${S.multiSelect ? `<span class="sel-chk ${picked ? "on" : ""}">${ic("chk")}</span>` : ""}
+          <span class="ni-ic" style="width:36px;height:36px">${ic("folder")}</span>
+          <div style="flex:1;min-width:0;overflow:hidden"><b class="mq"><span>${esc(f.n)}</span></b><small>${f.files.length} files</small></div>
+          <em>${f.s}</em>
+        </div>`;
+      }).join("")}</div>`;
+    } else {
+      h += `<div class="grid" id="folder-grid">${l.map(f => {
+        const picked = S.multiSelect && S.selectedFolders.has(f.id);
+        const previews = f.files.length
+          ? f.files.slice(0, 3).map(r => fico(r.name, 34)).join("")
+          : `<em class="mute">Empty folder</em>`;
+        return `<button class="folder ${picked ? "picked" : ""}" data-id="${f.id}" aria-label="${esc(f.n)}, ${f.files.length} files">
+          ${S.multiSelect ? `<span class="sel-chk folder-chk ${picked ? "on" : ""}">${ic("chk")}</span>` : ""}
+          <div class="paper back"></div>
+          <div class="paper"><span>${previews}</span></div>
+          <div class="front"></div>
+          <div class="meta"><b class="mq"><span>${esc(f.n)}</span></b><i>${f.files.length} files</i><s>${f.s}</s></div>
+        </button>`;
+      }).join("")}</div>`;
+    }
+  } else if(!rootFiltered.length){
+    h += `<div class="empty">No folders or files match your filter.</div>`;
+  }
+
+  if(rootFiltered.length){
+    h += `<h3 class="sh">Files in ${esc(S.storage.name || "KATair Drive")}</h3><div class="files">${rootFiltered.map(r => frow(r, "")).join("")}</div>`;
+  }
+  return h;
+}
+
+function filesHTML(f){
+  const items = f.files.filter(r => r.name.toLowerCase().includes(S.q.toLowerCase()));
+  return items.length
+    ? `<div class="files">${items.map(r => frow(r, f.id)).join("")}</div>`
+    : `<div class="empty">${S.q ? "No files match your search." : "This folder is empty. Use Add files to upload."}</div>`;
+}
+
+function homeHTML(){
+  const c = S.cat, used = c.doc + c.img + c.oth;
+  const nf = F.reduce((a, f) => a + f.files.length, 0) + S.root.length;
+  const allItems = [
+    ...F.map(f => ({ n: f.n, sub: `${f.files.length} files · Folder`, b: f.mb * MB, kind: "folder", id: f.id })),
+    ...S.root.map(r => ({ n: r.name, sub: S.storage.name || "KATair Drive", b: r.size, kind: "file", id: r.id, pid: "" })),
+    ...F.flatMap(f => f.files.map(r => ({ n: r.name, sub: "in " + f.n, b: r.size, kind: "file", id: r.id, pid: String(f.id) })))
+  ].sort((a, b) => b.b - a.b).slice(0, 8);
+  const mx = allItems[0] ? Math.max(allItems[0].b, 1) : 1;
+
+  const pctBar = x => used > 0 ? Math.max((x / used) * 100, 2) + "%" : "0%";
+  const legendParts = [];
+  if(c.doc > 0) legendParts.push(`<span class="lg"><i style="background:#3b82f6"></i>Documents ${fmt(c.doc)}</span>`);
+  if(c.img > 0) legendParts.push(`<span class="lg"><i style="background:#ef4444"></i>Images ${fmt(c.img)}</span>`);
+  if(c.oth > 0) legendParts.push(`<span class="lg"><i style="background:#f59e0b"></i>Other ${fmt(c.oth)}</span>`);
+
+  return `<div class="home2">
+    <button class="drive" data-p="grid">
+      ${logo(44, "lgd")}
+      <div style="flex:1;min-width:0;overflow:hidden">
+        <b class="mq"><span>${esc(S.storage.connected ? S.storage.name : "KATair Drive")}</span></b>
+        <small>${S.storage.connected ? `${F.length} folders · ${nf} files` : "Not linked yet · Click to connect System Storage"}</small>
+      </div>
+      <span class="go">${ic("chev")}</span>
+    </button>
+    <div class="cols">
+      <section class="scard">
+        <div>
+          <div class="st-head">
+            <h2>Storage Usage</h2>
+            ${allItems.length ? `<button class="st-toggle" data-act="tg-storage" aria-expanded="${S.storageExpanded}" aria-label="Toggle storage breakdown">${ic("chev")}</button>` : ""}
+          </div>
+          ${used > 0
+            ? `<b>${fmt(used)} used across ${nf} file${nf === 1 ? "" : "s"}</b>
+               <div class="seg2">
+                 ${c.doc > 0 ? `<i style="width:${pctBar(c.doc)};background:#3b82f6"></i>` : ""}
+                 ${c.img > 0 ? `<i style="width:${pctBar(c.img)};background:#ef4444"></i>` : ""}
+                 ${c.oth > 0 ? `<i style="width:${pctBar(c.oth)};background:#f59e0b"></i>` : ""}
+               </div>
+               <div class="lg-row">${legendParts.join("")}</div>`
+            : `<p class="mute" style="margin:6px 0 0">No files stored yet. Link a local folder or drop files to track storage.</p>`}
+        </div>
+        ${allItems.length ? `<div class="st-exp ${S.storageExpanded ? "open" : ""}" id="st-exp">
+          <div>
+            <div class="st-list">
+              ${allItems.map(i => `<div class="st-item" data-stkind="${i.kind}" data-stid="${i.id}" data-stpid="${i.pid || ""}">
+                ${i.kind === "folder" ? `<span class="ni-ic" style="width:32px;height:32px">${ic("folder")}</span>` : fico(i.n, 28)}
+                <div class="st-item-info">
+                  <div class="st-item-top"><b class="mq" style="flex:1"><span>${esc(i.n)}</span></b><em>${fmt(i.b)}</em></div>
+                  <div class="pb"><i style="width:${Math.max((i.b / mx) * 100, 3)}%"></i></div>
+                </div>
+              </div>`).join("")}
+            </div>
+          </div>
+        </div>` : ""}
+      </section>
+
+      <section class="scard">
+        <div>
+          <h2>Quick Upload</h2>
+          <p class="mute" style="margin:4px 0 0;font-size:12.5px">Drop files straight into ${esc(S.storage.name || "KATair Drive")}.</p>
+        </div>
+        <div class="dz-compact" id="home-dz" tabindex="0" role="button">
+          <div class="dz-badge">${ic("up")}</div>
+          <div class="dz-compact-txt">
+            <b>Drop files or click to browse</b>
+            <span>Instant transfer to workspace</span>
+          </div>
+          <span class="btn">Browse</span>
+        </div>
+      </section>
+    </div>
+  </div>`;
+}
+
+function connectHeroHTML(){
+  return `<div class="hero">
+    ${logo(66, "lgh")}
+    <h2>Transfer Files Directly with KATair</h2>
+    <p>Send and receive files or folders peer-to-peer with no cloud limits — or link a local folder on your device to browse and share directly.</p>
+    <div class="hero-acts">
+      <button class="btn primary" data-p="share">${ic("share")}Send / Receive Files</button>
+      <button class="ghost" data-act="connect-fs">${ic("drive")}Link System Folder</button>
+      <button class="ghost" data-act="new-folder">${ic("plus")}New Virtual Folder</button>
+    </div>
+  </div>`;
+}
+
+function notesHTML(){
+  const n = S.notes.find(x => x.id === S.note);
+  return `<div class="notes">
+    <div class="nl">
+      <button class="btn primary" data-act="newnote">${ic("plus")}New note</button>
+      ${S.notes.map(x => `<button class="ncard ${x.id === S.note ? "on" : ""}" data-note="${x.id}"><b class="mq"><span>${esc(x.name || "Untitled note")}.txt</span></b><small>${esc((x.body || "Empty").slice(0, 56))}</small></button>`).join("") || `<p class="mute">No notes yet.</p>`}
+    </div>
+    ${n ? `<div class="ne">
+      <input class="fld" id="nn" value="${esc(n.name)}" aria-label="Note file name">
+      <textarea class="fld" id="nb" placeholder="Start writing…">${esc(n.body)}</textarea>
+      <div class="nact">
+        <select class="selc" id="ns" aria-label="Save location">
+          <option value="">Keep in Notes only</option>
+          <option value="root">${esc(S.storage.name || "KATair Drive")}</option>
+          ${F.map(f => `<option value="${f.id}">${esc(f.n)}</option>`).join("")}
+        </select>
+        <button class="btn primary" data-act="savenote">Save as .txt</button>
+        <button class="ghost danger" data-act="delnote">Delete</button>
+      </div>
+    </div>` : `<div class="empty">Select a note or create a new one.</div>`}
+  </div>`;
+}
+
+function trashHTML(){
+  const T = S.trash;
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <small>${T.length} item${T.length === 1 ? "" : "s"} in trash</small>
+    ${T.length ? `<button class="ghost danger" data-act="empty">Empty trash</button>` : ""}
+  </div>` + (T.length ? `<div class="files">${T.map(t => `<div class="file static">
+    ${t.kind === "folder" ? `<span class="ni-ic" style="width:34px;height:34px">${ic("folder")}</span>` : fico(t.item.name, 32)}
+    <b class="mq" style="flex:1"><span>${esc(t.kind === "folder" ? t.item.n : t.item.name)}</span></b>
+    <button class="ghost" data-act="restore" data-tid="${t.id}">Restore</button>
+    <button class="ghost danger" data-act="purge" data-tid="${t.id}">Delete</button>
+  </div>`).join("")}</div>` : `<div class="empty">Trash is empty.</div>`);
+}
+
+function settingsHTML(){
+  const tg = (on, pref, label) => `<button class="tg" role="switch" aria-checked="${!!on}" data-pref="${pref}" aria-label="${esc(label)}"><i></i></button>`;
+  const row = (t, d, ctrl) => `<div class="srow"><div><b>${t}</b><p>${d}</p></div>${ctrl}</div>`;
+  const card = (t, rows) => `<section class="scard"><h2>${t}</h2>${rows.join("")}</section>`;
+  const cacheHoursLeft = S.storage.cacheExpiresAt ? Math.max(1, Math.round((S.storage.cacheExpiresAt - Date.now()) / 36e5)) : 0;
+  const cacheDesc = S.storage.hasCache
+    ? `Saved ${ago(S.storage.cacheSavedAt)} · Auto-expires in ~${cacheHoursLeft}h`
+    : "No cached directory memory stored right now";
+
+  return `<div class="set">` + [
+    card("System Storage & Workspace", [
+      row(
+        S.storage.connected ? `Linked: ${esc(S.storage.name)}` : "No System Folder Linked",
+        S.storage.mode === "fsa" ? "Live read/write File System Access API" : S.storage.connected ? "Cached / Fallback folder link" : "Link a local folder to browse and manage files directly",
+        `<div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary" data-act="connect-fs">${S.storage.connected ? "Switch Folder" : "Link Folder"}</button>
+          ${S.storage.mode === "fsa" ? `<button class="ghost" data-act="rescan-fs">${ic("ref")}Rescan</button>` : ""}
+          ${S.storage.connected ? `<button class="ghost danger" data-act="disconnect-fs">Disconnect</button>` : ""}
+        </div>`
+      ),
+      row("Write Uploads & Moves to Disk", "Sync new uploads, folders, and moves directly to your linked folder", tg(PREFS.autoSyncDisk, "autoSyncDisk", "Sync changes to disk")),
+      row("Storage Access Cache Memory", cacheDesc, `<button class="ghost" data-act="clean-cache" ${S.storage.hasCache ? "" : "disabled"}>Clean Cache Now</button>`),
+      row("Auto-Clean Cache After 2 Days", "Automatically clear remembered folder cache after 48 hours", tg(PREFS.autoCleanCache, "autoCleanCache", "Auto-clean cache after 2 days"))
+    ]),
+    card("KATair P2P Share", [
+      row("Device Share Name", "Displayed to peers when transferring files", `<input class="fld" id="pref-devname" value="${esc(PREFS.deviceName)}">`),
+      row("Auto-Download Received Files", "Automatically trigger browser download when receiving P2P files", tg(PREFS.autoSaveRecv, "autoSaveRecv", "Auto-download received files"))
+    ]),
+    card("Appearance & Layout", [
+      row("Theme", "Switch between Light, Dark, or System appearance",
+        `<div class="seg">${["light","dark","system"].map(t => `<button data-th="${t}" class="${PREFS.theme === t ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div>`),
+      row("Folder Display Style", "Choose between animated folder cards or compact list rows",
+        `<div class="seg"><button data-viewmode="grid" class="${PREFS.defaultView === "grid" ? "on" : ""}">Cards</button><button data-viewmode="list" class="${PREFS.defaultView === "list" ? "on" : ""}">List</button></div>`)
+    ]),
+    card("Local Maintenance", [
+      row("Empty Trash", `${S.trash.length} item${S.trash.length === 1 ? "" : "s"} currently in trash`, `<button class="ghost" data-act="clean-trash" ${S.trash.length ? "" : "disabled"}>Empty Trash</button>`),
+      row("Clear Transfer History", `${TX.length + DL.length} completed/queued transfer card${TX.length + DL.length === 1 ? "" : "s"}`, `<button class="ghost" data-act="clear-history" ${TX.length + DL.length ? "" : "disabled"}>Clear History</button>`),
+      row("Reset KATair Workspace", "Disconnect folder, clean 2-day cache, and restore default settings", `<button class="btn red" data-act="reset-all">Reset Workspace</button>`)
+    ])
+  ].join("") + `</div>`;
+}
+
+/* ===== SIDEBAR, ACTION BAR & MOBILE CAROUSEL ===== */
+function renderSide(){
+  const P = S.page;
+  const items = [
+    ["home", "Home", "home", P === "home"],
+    ["folder", "KATair Drive", "grid", P === "grid" || P === "folder"],
+    ...F.map(f => ["", `<span class="t mq"><span>${esc(f.n)}</span></span>`, "f" + f.id, P === "folder" && S.cur === f.id, "sub"]),
+    ["notes", "Notes", "notes", P === "notes"],
+    ["trash", "Trash", "trash", P === "trash", "", S.trash.length ? `<span class="badge">${S.trash.length}</span>` : ""],
+    ["share", "Share", "share", false],
+    "sp",
+    ["set", "Settings", "settings", P === "settings"]
+  ];
+  $("#side").innerHTML = `<div class="brand">${logo(34, "lgside")}<div><b>KATair</b><small>Share file easily</small></div></div>` +
+    items.map(i => i === "sp" ? `<div class="sp"></div>`
+      : `<button class="nav ${i[4] || ""} ${i[3] ? "on" : ""}" data-p="${i[2]}">${i[0] ? ic(i[0]) : ""}${i[1]}${i[5] || ""}</button>`).join("");
+  refreshMarquees($("#side"));
+}
+
+function tabsUpd(){
+  const curTab = { home: "home", grid: "grid", folder: "grid" }[S.page];
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === curTab));
+}
+
+function renderActionsBar(){
+  const wrap = $("#acts-wrap"), p = S.page;
+  if(p !== "grid" && p !== "folder"){ wrap.innerHTML = ""; return; }
+  const hasSelectable = (p === "grid" ? (F.length + S.root.length) : (byId(S.cur)?.files.length || 0)) > 0;
+  const totalSel = S.selectedFiles.size + S.selectedFolders.size;
+  const hasFilesSel = S.selectedFiles.size > 0;
+
+  wrap.innerHTML = `
+    <div class="acts-group ${S.multiSelect ? "out" : ""}">
+      ${hasSelectable ? `<button class="ghost" data-act="enter-sel">${ic("sel")}Select</button>` : ""}
+      <button class="ghost hm" data-p="share">${ic("share")}Share</button>
+      <button class="ghost" id="upbtn">${ic("plus")}Add files</button>
+      ${p === "grid" ? `<button class="btn primary" id="draft">${ic("plus")}New folder</button>` : ""}
+    </div>
+    ${S.multiSelect ? `<div class="acts-group sel-mode">
+      <button class="ghost" data-act="smart-sel">${ic("sel")}${totalSel > 0 ? `Deselect (${totalSel})` : "Select All"}</button>
+      ${hasFilesSel ? `<button class="ghost" data-act="sel-move">${ic("move")}Move</button>` : ""}
+      ${totalSel > 0 ? `<button class="ghost" data-act="sel-share">${ic("share")}Share</button>` : ""}
+      ${hasFilesSel ? `<button class="ghost" data-act="sel-dl">${ic("dl")}Download</button>` : ""}
+      ${totalSel > 0 ? `<button class="ghost danger" data-act="sel-del">${ic("trash")}Delete</button>` : ""}
+      <button class="btn" data-act="exit-sel">Done</button>
+    </div>` : ""}`;
+}
+
+function bindMobileCarousel(){
+  const grid = $("#folder-grid");
+  if(!grid || innerWidth > 768) return;
+  const cards = [...grid.querySelectorAll(".folder")];
+  if(!cards.length) return;
+  let raf = 0;
+  const setActive = idx => {
+    cards.forEach((c, i) => {
+      c.classList.toggle("scroll-active", i === idx);
+      c.classList.toggle("scroll-near", Math.abs(i - idx) === 1);
+    });
+  };
+  const update = () => {
+    raf = 0;
+    const maxScroll = grid.scrollWidth - grid.clientWidth;
+    if(maxScroll > 4 && grid.scrollLeft >= maxScroll - 4){
+      setActive(cards.length - 1);
+      return;
+    }
+    const gRect = grid.getBoundingClientRect();
+    const anchor = gRect.left + 14 + cards[0].offsetWidth * 0.5;
+    let bestIdx = 0, bestDist = Infinity;
+    cards.forEach((c, i) => {
+      const r = c.getBoundingClientRect();
+      const d = Math.abs((r.left + r.width / 2) - anchor);
+      if(d < bestDist){ bestDist = d; bestIdx = i; }
+    });
+    setActive(bestIdx);
+  };
+  grid._setActiveCard = setActive;
+  grid.addEventListener("scroll", () => { if(!raf) raf = requestAnimationFrame(update); }, { passive: true });
+  update();
+}
+
+function renderCurrentViewOnly(){
+  const p = S.page, f = byId(S.cur);
+  $("#view").innerHTML = ({
+    home: homeHTML, notes: notesHTML, settings: settingsHTML, trash: trashHTML,
+    grid: gridHTML, folder: () => f ? filesHTML(f) : ""
+  })[p]();
+  bindMobileCarousel();
+  refreshMarquees($("#view"));
+}
+
+function render(){
+  const p = S.page, f = byId(S.cur);
+  const rootLbl = S.storage.name || "KATair Drive";
+  const titles = { home: "Home", notes: "Notes", settings: "Settings", trash: "Trash", grid: rootLbl };
+  $("#crumb").innerHTML = (p === "grid" || p === "folder")
+    ? `<button data-p="grid">KATair</button>/<button data-p="grid">${esc(rootLbl)}</button>` + (p === "folder" && f ? `/<button>${esc(f.n)}</button>` : "")
+    : `<button>${titles[p]}</button>`;
+  $("#title").innerHTML = `<span>${esc(titles[p] || (f ? f.n : ""))}</span>`;
+  $("#tools").style.display = (p === "grid" || p === "folder") ? "" : "none";
+  $("#back").style.display = p === "home" ? "none" : "";
+  $("#back").disabled = !S.stack.length;
+  const fCount = (S.tag ? 1 : 0) + (S.sort !== "def" ? 1 : 0);
+  $("#fbtn").innerHTML = `${ic("filt")}Filter${fCount ? `<span class="dot">${fCount}</span>` : ""}`;
+  renderSide();
+  tabsUpd();
+  renderActionsBar();
+  bellUpd();
+  renderCurrentViewOnly();
+  refreshMarquees();
+}
+
+function layout(){ $("#app").classList.toggle("noL", !S.L); }
+
+/* ===== FILTER POPOVER & CASCADING CONTEXT MENU ===== */
+function renderFilterPop(){
+  const g = (arr, k) => arr.map(x => `<button class="chip ${S[k] === x[0] ? "on" : ""}" data-${k}="${esc(x[0])}">${x[1]}</button>`).join("");
+  const tags = [...new Set(F.flatMap(f => f.t || []))];
+  $("#pop").innerHTML = `<h4>Sort by</h4><div class="chips">${g([["def","Default"],["name","Name"],["size","Size"],["notes","Most files"]], "sort")}</div>
+    ${tags.length ? `<h4>Tag</h4><div class="chips">${g([["","All"], ...tags.map(t => [t, esc(t)])], "tag")}</div>` : ""}
+    <button class="ghost" style="width:100%" data-reset>Reset filters</button>`;
+}
+
+const ctx = $("#ctx"), ctxSub = $("#ctx-sub");
+let ctxId = null, CF = null;
+
+function closeMenus(){
+  ctx.classList.remove("show");
+  ctxSub.classList.remove("show");
+  $("#pop").classList.remove("show");
+}
+
+function showCtx(x, y, items){
+  ctxSub.classList.remove("show");
+  ctx.innerHTML = items.map(i => i === "-" ? "<hr>" :
+    `<button data-k="${i[0]}" ${i[3] ? "disabled" : ""} class="${i[0] === "del" || i[0] === "fdel" ? "d" : ""}" ${i[5] ? 'data-hassub="1"' : ""}>
+      ${ic(i[2])}<span>${i[1]}</span>${i[5] ? `<svg class="ic sub-arr" viewBox="0 0 24 24"><path d="${IC.next}"/></svg>` : (i[4] ? `<kbd>${i[4]}</kbd>` : "")}
+    </button>`).join("");
+  ctx.classList.add("show");
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + "px";
+  ctx.style.top = Math.max(8, Math.min(y, innerHeight - h - 8)) + "px";
+}
+
+function openMoveSubmenu(triggerBtn){
+  if(!CF) return;
+  const curPid = String(CF.pid || "");
+  const rows = [
+    `<button data-submv="" ${curPid === "" ? "disabled" : ""}>${esc(S.storage.name || "KATair Drive")}</button>`,
+    ...F.map(f => `<button data-submv="${f.id}" ${curPid === String(f.id) ? "disabled" : ""}>${esc(f.n)}</button>`),
+    `<hr><button data-subnew>${ic("plus")}New folder</button>`
+  ];
+  ctxSub.innerHTML = rows.join("");
+  ctxSub.classList.add("show");
+  const r = triggerBtn.getBoundingClientRect();
+  const sw = ctxSub.offsetWidth, sh = ctxSub.offsetHeight;
+  const left = (r.right + sw + 10 <= innerWidth) ? (r.right + 4) : Math.max(8, r.left - sw - 4);
+  const top = Math.max(8, Math.min(r.top - 6, innerHeight - sh - 8));
+  ctxSub.style.left = left + "px";
+  ctxSub.style.top = top + "px";
+}
+
+function runCtxAction(k){
+  const f = byId(ctxId);
+  const pid = CF ? CF.pid : "";
+  const r = CF ? flist(pid).find(x => x.id === CF.id) : null;
+  const map = {
+    open: () => f && openF(f.id),
+    ren: () => f && ask("Rename folder", f.n, "Rename", v => { f.n = v; saveStorageCache(false); render(); }),
+    tag: () => f && tagIt(f, f.n),
+    sharef: () => f && sendFolder(f),
+    copy: () => { if(f){ S.clip = f.id; toast("Copied “" + f.n + "”"); } },
+    dup: () => f && dup(f),
+    paste: () => byId(S.clip) && dup(byId(S.clip)),
+    new: () => newF(),
+    ref: () => render(),
+    del: () => f && del(f),
+    fopen: () => r && viewFile(r, pid),
+    fshare: () => r && sendDriveFiles([{ r, folder: pid ? (byId(pid)?.n || "") : "" }]),
+    fdl: () => r && startFileDownload(r),
+    fren: () => r && ask("Rename file", r.name, "Rename", v => { r.name = v; saveStorageCache(false); render(); }),
+    ftag: () => r && tagIt(r, r.name),
+    fdel: () => r && fdel(r, pid)
+  };
+  if(map[k]) map[k]();
+}
+
+/* ===== EVENTS ===== */
+ctx.addEventListener("mouseover", e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  ctx.querySelectorAll(".sub-open").forEach(x => x.classList.remove("sub-open"));
+  if(b.dataset.hassub){ b.classList.add("sub-open"); openMoveSubmenu(b); }
+  else ctxSub.classList.remove("show");
+});
+
+document.addEventListener("contextmenu", e => {
+  if(!e.target.closest("main") || S.page === "settings" || S.page === "home" || S.page === "notes" || S.page === "trash") return;
+  const fo = e.target.closest(".folder, [data-flist]");
+  const fe = e.target.closest(".file[data-fid]");
+  e.preventDefault();
+  $("#pop").classList.remove("show");
+
+  if(fo){
+    ctxId = +(fo.dataset.id || fo.dataset.flist); CF = null; S.sel = ctxId;
+    showCtx(e.clientX, e.clientY, [
+      ["open", "Open", "open", false, "Enter"],
+      ["sharef", "Share folder", "share"],
+      ["ren", "Rename", "edit", false, "F2"],
+      ["tag", "Tag", "tag"],
+      "-",
+      ["copy", "Copy", "copy", false, "Ctrl C"],
+      ["dup", "Duplicate", "copy"],
+      "-",
+      ["del", "Delete", "trash", false, "Del"]
+    ]);
+  } else if(fe){
+    CF = { pid: fe.dataset.pid || "", id: +fe.dataset.fid }; ctxId = null;
+    showCtx(e.clientX, e.clientY, [
+      ["fshare", "Share", "share"],
+      ["fmove", "Move to", "folder", false, "", true],
+      ["fdl", "Download", "dl"],
+      ["fopen", "Preview", "open"],
+      ["fren", "Rename", "edit"],
+      ["ftag", "Tag", "tag"],
+      "-",
+      ["fdel", "Delete", "trash"]
+    ]);
+  } else if(S.page === "grid"){
+    ctxId = null; CF = null;
+    showCtx(e.clientX, e.clientY, [
+      ["new", "New folder", "plus"],
+      ["paste", "Paste", "paste", !S.clip, "Ctrl V"],
+      ["ref", "Refresh", "ref"]
+    ]);
+  }
+});
+
+document.addEventListener("click", e => {
+  const T = e.target, b = T.closest("button");
+
+  // Submenu click
+  if(T.closest("#ctx-sub")){
+    if(!b || b.disabled) return;
+    const r = CF ? flist(CF.pid).find(x => x.id === CF.id) : null;
+    const entry = r ? [{ r, pid: CF.pid }] : [];
+    closeMenus();
+    if(b.dataset.subnew !== undefined) return newF(nf => moveFilesToFolder(entry, nf.id));
+    if("submv" in b.dataset) return moveFilesToFolder(entry, b.dataset.submv || null);
+    return;
+  }
+
+  // Context menu click
+  if(T.closest("#ctx")){
+    if(b && !b.disabled){
+      if(b.dataset.hassub){ b.classList.add("sub-open"); openMoveSubmenu(b); return; }
+      const k = b.dataset.k;
+      closeMenus();
+      runCtxAction(k);
+    }
+    return;
+  }
+  ctx.classList.remove("show"); ctxSub.classList.remove("show");
+
+  if(!T.closest("#pop") && !T.closest("#fbtn")) $("#pop").classList.remove("show");
+  if(!T.closest("#np") && !T.closest("#bell")) $("#np").classList.remove("show");
+
+  // Scrim closes mobile drawer
+  if(T.id === "scrim"){ $("#app").classList.remove("drawer"); return; }
+
+  // Preview Modal backdrop / buttons
+  if(T.id === "pvm" || T.id === "pvb-stage"){ closePreview(); return; }
+  if(b && b.dataset.pv){
+    const act = b.dataset.pv, r = PV.list[PV.idx];
+    if(act === "close") return closePreview();
+    if(act === "prev" && PV.idx > 0){ PV.idx--; return renderPreview(); }
+    if(act === "next" && PV.idx < PV.list.length - 1){ PV.idx++; return renderPreview(); }
+    if(act === "dl" && r) return startFileDownload(r);
+    if(act === "share" && r){
+      closePreview();
+      return sendDriveFiles([{ r, folder: PV.pid ? (byId(PV.pid)?.n || "") : "" }]);
+    }
+    return;
+  }
+
+  // Shortcuts Modal, Upload Modal, Share Modal & Dropzones
+  if(T.id === "kbm" || T.closest("[data-kbx]")){ $("#kbm")?.remove(); return; }
+  if(T.id === "upm" || T.closest("[data-upx]")){ $("#upm")?.remove(); return; }
+  if(T.id === "shm"){
+    if(isTransferLocked()) return; // Disabled background tap while sending or receiving
+    shClose(); return;
+  }
+  if(T.closest("[data-sx]")){ shClose(); return; }
+  if(T.closest("#up-dz")){ S.pick = S.upDest; $("#fin").click(); return; }
+  if(T.closest("#home-dz")){ S.pick = null; $("#fin").click(); return; }
+  if(T.closest("#sh-dz")){ $("#fin2").click(); return; }
+
+  // Transfer Card Pause / Resume / Cancel / Delete / Save
+  if(b && b.dataset.shsave){
+    const it = SH.items.find(x => x.id == b.dataset.shsave);
+    if(it && it.blob){ triggerBrowserSave(it.blob, it.name); toast("Saved “" + it.name + "”"); }
+    return;
+  }
+  if(b && b.dataset.ta){
+    const kind = b.dataset.tk, ta = b.dataset.ta, tid = +b.dataset.tid;
+    if(kind === "sh"){
+      if(ta === "pause") shSetPaused(true);
+      else if(ta === "resume") shSetPaused(false);
+      else if(ta === "cancel"){ shSendControl({ t: "cancel" }); shFail("Transfer cancelled."); }
+      return;
+    }
+    const arr = kind === "tx" ? TX : DL;
+    const cid = kind === "tx" ? "tx-list" : "dl-tray";
+    const idx = arr.findIndex(x => x.id === tid);
+    if(idx < 0) return;
+    const item = arr[idx];
+    if(ta === "pause"){ item.state = "paused"; patchTransferCardDOM(item, kind); }
+    else if(ta === "resume"){
+      arr.forEach(x => { if(x.state === "active" && x !== item){ x.state = "paused"; patchTransferCardDOM(x, kind); } });
+      item.state = "active"; item.lastTs = performance.now();
+      patchTransferCardDOM(item, kind);
+      if(kind === "tx") ensureTxRunner(); else ensureDlRunner();
+    } else if(ta === "cancel" || ta === "del"){
+      arr.splice(idx, 1);
+      syncTransferListDOM(arr, cid, kind);
+    }
+    return;
+  }
+
+  // Share Modal Controls
+  if(b && b.dataset.rm !== undefined){ SH.files.splice(+b.dataset.rm, 1); return shRender(); }
+  if(b && b.dataset.sh){
+    const a = b.dataset.sh;
+    if(a === "send" || a === "recv"){ SH.mode = a; SH.step = 1; SH.code = ""; SH.otpState = ""; SH.otpMsg = ""; return shRender(); }
+    if(a === "addfolder"){
+      const sel = $("#sh-add-folder");
+      const f = sel && byId(sel.value);
+      if(!f) return;
+      f.files.forEach(r => {
+        const file = r.file instanceof Blob
+          ? new File([r.file], r.name, { type: r.file.type || "application/octet-stream" })
+          : new File([r.text || ("KATair file: " + r.name)], r.name, { type: "text/plain" });
+        SH.files.push({ file, name: r.name, size: file.size, type: file.type, folder: f.n });
+      });
+      return shRender();
+    }
+    if(a === "make") return shMake();
+    if(a === "connect") return shConnect(SH.code);
+    if(a === "retry") return openShare(SH.mode, SH.mode === "send" ? SH.files : []);
+    if(a === "copycode") return copyText(SH.code, "Share code copied");
+    if(a === "copylink") return copyText(location.href.split("#")[0] + "#join-" + SH.code, "Share link copied");
+    if(a === "webshare"){
+      const url = location.href.split("#")[0] + "#join-" + SH.code;
+      navigator.share({ title: "KATair Share", text: `Receive my files on KATair with code ${SH.code}`, url }).catch(() => {});
+      return;
+    }
+    if(a === "keepopen"){ shClearTimers(); return shRender(); }
+    if(a === "saveall"){
+      SH.items.forEach((it, idx) => { if(it.blob) setTimeout(() => triggerBrowserSave(it.blob, it.name), idx * 250); });
+      toast("Saving all files…");
+      return;
+    }
+  }
+
+  // Filter Popover
+  if(b && b.closest("#pop")){
+    if(b.dataset.sort) S.sort = b.dataset.sort;
+    if("tag" in b.dataset) S.tag = b.dataset.tag;
+    if(b.dataset.reset !== undefined){ S.sort = "def"; S.tag = ""; }
+    renderFilterPop(); render(); $("#pop").classList.add("show");
+    return;
+  }
+
+  // Storage Breakdown Item Click
+  const stItem = T.closest(".st-item");
+  if(stItem){
+    const kind = stItem.dataset.stkind, id = +stItem.dataset.stid, pid = stItem.dataset.stpid;
+    if(kind === "folder") return nav("folder", id);
+    const r = flist(pid).find(x => x.id === id);
+    if(r) return viewFile(r, pid);
+  }
+
+  // Folder Card Click
+  const folderEl = T.closest(".folder");
+  if(folderEl){
+    const id = +folderEl.dataset.id;
+    if(S.multiSelect){
+      if(S.selectedFolders.has(id)) S.selectedFolders.delete(id);
+      else S.selectedFolders.add(id);
+      renderActionsBar(); renderCurrentViewOnly();
+      return;
+    }
+    S.sel = id;
+    if(innerWidth <= 768){
+      const grid = $("#folder-grid");
+      const cards = grid ? [...grid.querySelectorAll(".folder")] : [];
+      const idx = cards.indexOf(folderEl);
+      const targetLeft = Math.max(0, Math.min(folderEl.offsetLeft - 14, grid ? grid.scrollWidth - grid.clientWidth : 0));
+      const alreadyAtEdge = grid && Math.abs(grid.scrollLeft - targetLeft) < 8;
+      if(folderEl.classList.contains("scroll-active") || alreadyAtEdge){
+        openF(id);
+      } else if(grid){
+        if(grid._setActiveCard && idx >= 0) grid._setActiveCard(idx);
+        grid.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
+    }
+    return;
+  }
+
+  // Folder List Row Click
+  const frowEl = T.closest("[data-flist]");
+  if(frowEl && !b){
+    const id = +frowEl.dataset.flist;
+    if(S.multiSelect){
+      if(S.selectedFolders.has(id)) S.selectedFolders.delete(id);
+      else S.selectedFolders.add(id);
+      renderActionsBar(); renderCurrentViewOnly();
+      return;
+    }
+    S.sel = id;
+    openF(id);
+    return;
+  }
+
+  // File Row Click
+  const fileEl = T.closest(".file[data-fid]");
+  if(fileEl && !b){
+    const pid = fileEl.dataset.pid || "", id = +fileEl.dataset.fid;
+    if(S.multiSelect){
+      const key = `${pid}:${id}`;
+      if(S.selectedFiles.has(key)) S.selectedFiles.delete(key);
+      else S.selectedFiles.add(key);
+      renderActionsBar(); renderCurrentViewOnly();
+      return;
+    }
+    const r = flist(pid).find(x => x.id === id);
+    if(r) viewFile(r, pid);
+    return;
+  }
+
+  if(!b) return;
+
+  // Sidebar & Mobile Tabs
+  if(T.closest("#side") && b.dataset.p) $("#app").classList.remove("drawer");
+  if(b.id === "tL"){
+    if(innerWidth <= 1000) $("#app").classList.toggle("drawer");
+    else { S.L = !S.L; layout(); }
+    return;
+  }
+  if(b.id === "back") return back();
+  if(b.id === "kb-btn") return openShortcutsModal();
+  if(b.id === "bell") return toggleNp();
+  if(b.id === "thm") return applyTheme(isDark() ? "light" : "dark");
+  if(b.id === "fbtn"){ renderFilterPop(); $("#pop").classList.toggle("show"); return; }
+  if(b.id === "upbtn") return openUploadModal(S.page === "folder" ? S.cur : null);
+  if(b.id === "draft") return newF();
+
+  if(b.dataset.tab){
+    const t = b.dataset.tab;
+    if(t === "share") return openShare("send");
+    if(t === "menu") return $("#app").classList.toggle("drawer");
+    return go(t);
+  }
+  if(b.dataset.p) return go(b.dataset.p);
+  if(b.dataset.note){ S.note = +b.dataset.note; return render(); }
+
+  // Settings In-Place Flicker-Free Controls
+  if(b.dataset.pref){
+    const k = b.dataset.pref;
+    PREFS[k] = !PREFS[k]; savePrefs();
+    b.setAttribute("aria-checked", String(PREFS[k]));
+    return;
+  }
+  if(b.dataset.th){
+    applyTheme(b.dataset.th);
+    b.closest(".seg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    return;
+  }
+  if(b.dataset.viewmode){
+    PREFS.defaultView = b.dataset.viewmode; savePrefs();
+    b.closest(".seg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    return;
+  }
+
+  // Named Actions
+  const actName = b.dataset.act;
+  if(!actName) return;
+
+  if(actName === "clearnt"){ NT.length = 0; npRender(); bellUpd(); return; }
+  if(actName === "connect-fs") return connectSystemStorage();
+  if(actName === "resume-fs") return resumeCachedHandle();
+  if(actName === "rescan-fs"){
+    if(S.storage.rootHandle) return scanDirectoryHandle(S.storage.rootHandle).then(() => toast("Rescanned folder"));
+    return;
+  }
+  if(actName === "disconnect-fs"){
+    revokeWorkspaceUrls();
+    F = []; S.root = []; recalcStorageStats();
+    S.storage.connected = false; S.storage.mode = "none"; S.storage.name = "";
+    S.storage.rootHandle = null; S.storage.pendingHandle = null; S.storage.needsPermission = false;
+    cleanStorageCache(true);
+    toast("Disconnected system folder");
+    return render();
+  }
+  if(actName === "clean-cache"){
+    cleanStorageCache(false).then(() => { if(S.page === "settings") renderCurrentViewOnly(); });
+    return;
+  }
+  if(actName === "clean-trash"){ S.trash = []; toast("Trash emptied"); return render(); }
+  if(actName === "clear-history"){ TX.length = 0; DL.length = 0; $("#dl-tray").innerHTML = ""; toast("Transfer history cleared"); return renderCurrentViewOnly(); }
+  if(actName === "reset-all"){
+    revokeWorkspaceUrls();
+    localStorage.removeItem("katair_prefs");
+    localStorage.removeItem("katari_prefs");
+    cleanStorageCache(true);
+    F = []; S.root = []; S.notes = []; S.trash = []; recalcStorageStats();
+    S.storage = { connected: false, mode: "none", name: "", rootHandle: null, pendingHandle: null, needsPermission: false, hasCache: false, cacheSavedAt: 0, cacheExpiresAt: 0 };
+    toast("KATair workspace reset");
+    return go("grid");
+  }
+  if(actName === "new-folder") return newF();
+
+  // Storage Usage Collapsible Toggle
+  if(actName === "tg-storage"){
+    S.storageExpanded = !S.storageExpanded;
+    b.setAttribute("aria-expanded", S.storageExpanded);
+    $("#st-exp")?.classList.toggle("open", S.storageExpanded);
+    if(S.storageExpanded) setTimeout(() => refreshMarquees($("#st-exp")), 180);
+    return;
+  }
+
+  // Multi-Select Actions
+  if(actName === "enter-sel"){ S.multiSelect = true; renderActionsBar(); return renderCurrentViewOnly(); }
+  if(actName === "exit-sel"){ clearMultiSelect(); renderActionsBar(); return renderCurrentViewOnly(); }
+  if(actName === "smart-sel"){
+    const anySel = S.selectedFiles.size + S.selectedFolders.size > 0;
+    if(anySel){
+      clearMultiSelect();
+    } else {
+      if(S.page === "grid"){
+        list().forEach(f => S.selectedFolders.add(f.id));
+        S.root.filter(r => r.name.toLowerCase().includes(S.q.toLowerCase())).forEach(r => S.selectedFiles.add(`:${r.id}`));
+      } else if(S.page === "folder" && byId(S.cur)){
+        byId(S.cur).files.filter(r => r.name.toLowerCase().includes(S.q.toLowerCase())).forEach(r => S.selectedFiles.add(`${S.cur}:${r.id}`));
+      }
+    }
+    renderActionsBar();
+    return renderCurrentViewOnly();
+  }
+  if(actName === "sel-move"){
+    const entries = [...S.selectedFiles].map(k => {
+      const [pid, id] = k.split(":");
+      const r = flist(pid).find(x => x.id === +id);
+      return r ? { r, pid } : null;
+    }).filter(Boolean);
+    return openMoveModal(entries);
+  }
+  if(actName === "sel-share"){
+    const entries = [];
+    S.selectedFolders.forEach(fid => {
+      const f = byId(fid);
+      if(f) f.files.forEach(r => entries.push({ r, folder: f.n }));
+    });
+    S.selectedFiles.forEach(k => {
+      const [pid, id] = k.split(":");
+      const r = flist(pid).find(x => x.id === +id);
+      if(r) entries.push({ r, folder: pid ? (byId(pid)?.n || "") : "" });
+    });
+    clearMultiSelect(); renderActionsBar(); renderCurrentViewOnly();
+    if(!entries.length) return toast("Selected folders are empty");
+    return sendDriveFiles(entries);
+  }
+  if(actName === "sel-dl"){
+    const files = [...S.selectedFiles].map(k => {
+      const [pid, id] = k.split(":");
+      return flist(pid).find(x => x.id === +id);
+    }).filter(Boolean);
+    files.forEach(r => startFileDownload(r));
+    clearMultiSelect(); renderActionsBar(); return renderCurrentViewOnly();
+  }
+  if(actName === "sel-del"){
+    const trashed = [];
+    [...S.selectedFiles].forEach(k => {
+      const [pid, id] = k.split(":");
+      const r = flist(pid).find(x => x.id === +id);
+      if(r){ const t = fdel(r, pid, true); if(t) trashed.push(t.id); }
+    });
+    [...S.selectedFolders].forEach(fid => {
+      const f = byId(fid);
+      if(f){
+        const idx = F.indexOf(f);
+        if(idx >= 0){
+          const t = { id: ++S.seq, kind: "folder", item: f, idx };
+          F.splice(idx, 1); S.trash.push(t); trashed.push(t.id);
+        }
+      }
+    });
+    clearMultiSelect(); recalcStorageStats(); saveStorageCache(false); render();
+    if(trashed.length){
+      toast(`Moved ${trashed.length} item${trashed.length > 1 ? "s" : ""} to trash`, () => {
+        trashed.reverse().forEach(tid => restore(tid, true));
+      });
+    }
+    return;
+  }
+
+  // Trash & Notes Actions
+  if(actName === "empty"){ S.trash = []; return render(); }
+  if(actName === "restore") return restore(b.dataset.tid);
+  if(actName === "purge"){ S.trash = S.trash.filter(t => t.id != b.dataset.tid); return render(); }
+  if(actName === "newnote"){
+    const x = { id: ++S.seq, name: "Untitled note", body: "" };
+    S.notes.unshift(x); S.note = x.id; return render();
+  }
+  if(actName === "delnote"){
+    S.notes = S.notes.filter(x => x.id !== S.note);
+    S.note = (S.notes[0] || {}).id || null; return render();
+  }
+  if(actName === "savenote"){
+    const n = S.notes.find(x => x.id === S.note);
+    if(!n) return;
+    n.name = n.name.trim() || "Untitled note";
+    const loc = $("#ns")?.value;
+    if(loc){
+      const file = new File([n.body], n.name + ".txt", { type: "text/plain" });
+      readFileRecord(file, null).then(async rec => {
+        const fid = loc === "root" ? null : +loc;
+        const fh = await writeFileToStorage(file, fid);
+        if(fh) rec.handle = fh;
+        if(fid && byId(fid)) byId(fid).files.push(rec); else S.root.push(rec);
+        recalcStorageStats(); await saveStorageCache(false);
+        toast("Saved " + file.name + " to " + destName(fid));
+        render();
+      });
+    } else {
+      toast("Saved “" + n.name + ".txt” in Notes");
+    }
+  }
+});
+
+// Desktop double-click to open folder
+document.addEventListener("dblclick", e => {
+  const el = e.target.closest(".folder");
+  if(el && !S.multiSelect) openF(+el.dataset.id);
+});
+
+// Long-press right-click on touch devices
+let lpTimer = null, lpFired = false;
+document.addEventListener("touchstart", e => {
+  const el = e.target.closest(".folder, .file[data-fid]");
+  if(!el || S.multiSelect) return;
+  const t = e.touches[0];
+  lpTimer = setTimeout(() => {
+    lpFired = true;
+    el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
+    setTimeout(() => { lpFired = false; }, 600);
+  }, 520);
+}, { passive: true });
+["touchend", "touchmove", "touchcancel"].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), { passive: true }));
+document.addEventListener("click", e => { if(lpFired){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
+// Text inputs
+document.addEventListener("input", e => {
+  if(e.target.id === "pref-devname"){
+    PREFS.deviceName = e.target.value.trim() || "KATair Device";
+    savePrefs(); return;
+  }
+  const n = S.notes.find(x => x.id === S.note);
+  if(n){
+    if(e.target.id === "nb") n.body = e.target.value;
+    if(e.target.id === "nn") n.name = e.target.value.replace(/[\\/:*?"<>|]/g, "");
+  }
+});
+
+// Drag & Drop Uploads / Share
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => {
+  e.preventDefault();
+  const z = e.target.closest && e.target.closest(".dz-figma, .dz-compact");
+  $$(".over").forEach(x => { if(x !== z) x.classList.remove("over"); });
+  if(z) z.classList.add("over");
+}));
+document.addEventListener("dragleave", e => {
+  const z = e.target.closest && e.target.closest(".dz-figma, .dz-compact");
+  if(z && !z.contains(e.relatedTarget)) z.classList.remove("over");
+});
+document.addEventListener("drop", e => {
+  e.preventDefault();
+  $$(".over").forEach(x => x.classList.remove("over"));
+  const fl = [...(e.dataTransfer ? e.dataTransfer.files : [])];
+  if(!fl.length) return;
+  if(e.target.closest && e.target.closest("#sh-dz") && SH.step === 1 && SH.mode === "send"){
+    fl.forEach(file => SH.files.push({ file, name: file.name, size: file.size, type: file.type, folder: "" }));
+    return shRender();
+  }
+  const up = e.target.closest && e.target.closest("#up-dz, #home-dz");
+  if(up) enqueueUploads(fl, up.id === "up-dz" ? S.upDest : null);
+});
+
+$("#fin").onchange = e => {
+  const fl = [...e.target.files]; e.target.value = "";
+  if(fl.length) enqueueUploads(fl, S.pick ?? null);
+};
+$("#fin2").onchange = e => {
+  const fl = [...e.target.files]; e.target.value = "";
+  if(fl.length && SH.step === 1 && SH.mode === "send" && $("#shm")){
+    fl.forEach(file => SH.files.push({ file, name: file.name, size: file.size, type: file.type, folder: "" }));
+    shRender();
+  }
+};
+$("#fdir").onchange = e => {
+  const fl = [...e.target.files]; e.target.value = "";
+  if(fl.length) loadFallbackDirectory(fl);
+};
+
+// Keyboard Shortcuts
+document.addEventListener("keydown", e => {
+  const inField = e.target.matches("input, textarea, select");
+
+  if($("#pvm")){
+    if(e.key === "Escape") return closePreview();
+    if(e.key === "ArrowLeft" && PV.idx > 0){ PV.idx--; return renderPreview(); }
+    if(e.key === "ArrowRight" && PV.idx < PV.list.length - 1){ PV.idx++; return renderPreview(); }
+    return;
+  }
+
+  if(e.key === "Escape"){
+    if($("#kbm")) return $("#kbm").remove();
+    if($("#mvm")) return $("#mvm").remove();
+    if($("#shm")){
+      if(isTransferLocked()) return;
+      return shClose();
+    }
+    if($("#upm")) return $("#upm").remove();
+    if(S.multiSelect){ clearMultiSelect(); renderActionsBar(); return renderCurrentViewOnly(); }
+    $("#np").classList.remove("show");
+    return closeMenus();
+  }
+
+  if(inField) return;
+  if(isTransferLocked()) return;
+
+  // Shift + Backspace -> Go Back
+  if(e.shiftKey && e.key === "Backspace"){ e.preventDefault(); return back(); }
+  // ? -> Shortcuts Modal
+  if(e.key === "?"){ e.preventDefault(); return openShortcutsModal(); }
+  // / -> Focus Search
+  if(e.key === "/" && (S.page === "grid" || S.page === "folder")){
+    e.preventDefault(); $("#q")?.focus(); return;
+  }
+  // Alt + S -> Open KATair Share
+  if(e.altKey && e.key.toLowerCase() === "s"){ e.preventDefault(); return openShare("send"); }
+  // Alt + N -> New Folder
+  if(e.altKey && e.key.toLowerCase() === "n" && S.page === "grid"){ e.preventDefault(); return newF(); }
+
+  // Ctrl/Cmd + A -> Select All
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && (S.page === "grid" || S.page === "folder")){
+    e.preventDefault();
+    S.multiSelect = true;
+    if(S.page === "grid"){
+      list().forEach(f => S.selectedFolders.add(f.id));
+      S.root.forEach(r => S.selectedFiles.add(`:${r.id}`));
+    } else if(byId(S.cur)){
+      byId(S.cur).files.forEach(r => S.selectedFiles.add(`${S.cur}:${r.id}`));
+    }
+    renderActionsBar();
+    return renderCurrentViewOnly();
+  }
+
+  const f = byId(S.sel);
+  if(S.page !== "grid" || !f) return;
+  if(e.key === "Enter" && e.target.closest(".folder")) openF(f.id);
+  if(e.key === "F2"){ ctxId = f.id; runCtxAction("ren"); }
+  if(e.key === "Delete"){ ctxId = f.id; runCtxAction("del"); }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c"){ ctxId = f.id; runCtxAction("copy"); }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && S.clip) runCtxAction("paste");
+});
+
+window.addEventListener("resize", () => {
+  if(S.page === "grid") bindMobileCarousel();
+  refreshMarquees();
+});
+window.addEventListener("popstate", () => {
+  if(isTransferLocked()){
+    try{ history.pushState({ katairTransferLock: true }, ""); }catch(e){}
+    toast("Transfer in progress — finish or cancel first");
+  }
+});
+window.addEventListener("beforeunload", e => {
+  if(SH.step === 3){ e.preventDefault(); e.returnValue = ""; }
+});
+window.addEventListener("hashchange", () => {
+  const m = /join-([A-Za-z0-9]{6})/.exec(location.hash || "");
+  if(m) openShare("recv", [], m[1].toUpperCase());
+});
+
+/* ===== BOOT ===== */
+$("#tL").innerHTML = logo(30, "lgt");
+$("#back").innerHTML = ic("back");
+$("#kb-btn").innerHTML = ic("kb");
+$("#srch").innerHTML = ic("search") + '<input id="q" placeholder="Search folders & files…">';
+$("#q").oninput = e => { S.q = e.target.value; renderCurrentViewOnly(); };
+$("#tabs").innerHTML = [
+  ["home", "Home", "home"],
+  ["grid", "Drive", "folder"],
+  ["share", "Share", "share"],
+  ["menu", "Menu", "panel"]
+].map(t => `<button data-tab="${t[0]}">${ic(t[2])}${t[1]}</button>`).join("");
+
+applyTheme(PREFS.theme);
+layout();
+restoreStorageCacheOnBoot().then(() => {
+  render();
+  const joinMatch = /join-([A-Za-z0-9]{6})/.exec(location.hash || "");
+  if(joinMatch) setTimeout(() => openShare("recv", [], joinMatch[1].toUpperCase()), 350);
+});
+</script>
+</body>
+</html>
