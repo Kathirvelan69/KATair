@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.katair.app",
+        "sha256_cert_fingerprints": ["D0:FE:FF:34:AD:C3:98:25:C4:2E:89:4B:34:0D:85:99:91:0B:A6:72:73:FD:A0:D8:67:E6:3C:D3:41:D3:08:CB"]
+      }
+    }]
