@@ -1,0 +1,19 @@
+{
+  "name": "KATair – Share file easily",
+  "short_name": "KATair",
+  "description": "Direct peer-to-peer file and folder transfer with no cloud limits.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111215",
+  "theme_color": "#111215",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
