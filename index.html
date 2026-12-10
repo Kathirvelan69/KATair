@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <title>KATair – Share file easily</title>
 <meta name="description" content="KATair – Fast, direct peer-to-peer file and folder transfer right from your browser. No cloud limits.">
+<meta name="application-name" content="KATair">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KATair">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
 <meta property="og:title" content="KATair – Share file easily">
 <meta property="og:description" content="Direct peer-to-peer file & folder transfer between devices with integrity verification.">
 <meta property="og:type" content="website">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 <style>
@@ -931,12 +938,13 @@ const ic = k => `<svg class="ic" viewBox="0 0 24 24"><path d="${IC[k] || ""}"/><
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const logo = (s, id) => `<svg width="${s}" height="${Math.round(s*.75)}" viewBox="0 0 120 90" role="img" aria-label="KATair logo"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="10" y1="82" x2="112" y2="8"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs><g fill="url(#${id})"><circle cx="30" cy="58" r="22"/><circle cx="62" cy="34" r="28"/><circle cx="92" cy="56" r="24"/><rect x="30" y="50" width="62" height="30"/></g><g stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"><path d="M49 38v34"/><path d="M52 55l24-19M52 55l24 19"/></g><rect x="8" y="51" width="38" height="8" rx="4" fill="#fff"/></svg>`;
 
-/* Set dynamic SVG favicon */
+/* Set dynamic SVG favicon & touch icon */
 (() => {
   try{
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="82" x2="112" y2="8"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs><g fill="url(#g)"><circle cx="30" cy="58" r="22"/><circle cx="62" cy="34" r="28"/><circle cx="92" cy="56" r="24"/><rect x="30" y="50" width="62" height="30"/></g><g stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"><path d="M49 38v34"/><path d="M52 55l24-19M52 55l24 19"/></g><rect x="8" y="51" width="38" height="8" rx="4" fill="#fff"/></svg>`;
     const link = document.createElement("link");
     link.rel = "icon"; link.type = "image/svg+xml";
-    link.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="82" x2="112" y2="8"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#00e5ff"/></linearGradient></defs><g fill="url(#g)"><circle cx="30" cy="58" r="22"/><circle cx="62" cy="34" r="28"/><circle cx="92" cy="56" r="24"/><rect x="30" y="50" width="62" height="30"/></g><g stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none"><path d="M49 38v34"/><path d="M52 55l24-19M52 55l24 19"/></g><rect x="8" y="51" width="38" height="8" rx="4" fill="#fff"/></svg>`);
+    link.href = "data:image/svg+xml," + encodeURIComponent(svg);
     document.head.appendChild(link);
   }catch(e){}
 })();
@@ -1060,7 +1068,7 @@ function revokeWorkspaceUrls(){
 /* ===== 2-DAY AUTO-CLEANING STORAGE ACCESS CACHE (IndexedDB) ===== */
 const CACHE_DB_NAME = "katair_storage_cache_v1";
 const CACHE_STORE = "kv";
-const CACHE_TTL_MS = 2 * 24 * 60 * 60 * 1000; // 48 hours
+const CACHE_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 
 function openCacheDB(){
   return new Promise((resolve, reject) => {
@@ -1508,7 +1516,6 @@ async function moveFilesToFolder(entries, destFolderId){
     if(destFolder){ destFolder.files.push(r); destFolder.m = TODAY; }
     else S.root.push(r);
 
-    // Sync real disk move when FSA is connected
     if(PREFS.autoSyncDisk && S.storage.mode === "fsa" && S.storage.rootHandle && r.file){
       try{
         const newFh = await writeFileToStorage(r.file, destFolder ? destFolder.id : null);
@@ -1565,8 +1572,8 @@ function openMoveModal(entries){
 
 /* ===== GPU-COMPOSITED UPLOAD & LOCAL DOWNLOAD TRANSFER CARDS (5.5s SMOOTH) ===== */
 const MIN_ANIM_MS = 5500;
-const TX = []; // Upload queue
-const DL = []; // Local browser download tray
+const TX = [];
+const DL = [];
 let txRaf = 0, dlRaf = 0;
 
 function renderTransferCardHTML(t, kind){
@@ -1731,7 +1738,7 @@ async function completeUpload(item){
   render();
 }
 
-/* Local File Download Queue (floating tray above backdrop blur) */
+/* Local File Download Queue */
 function triggerBrowserSave(blob, filename){
   try{
     const url = URL.createObjectURL(blob);
@@ -1799,10 +1806,10 @@ const ICE_CFG = {
     { urls: "stun:stun.cloudflare.com:3478" }
   ]
 };
-const WEBRTC_CHUNK_SIZE = 65536;  // 64 KB fast SCTP chunk (auto-clamped to peer maxMessageSize)
-const LOCAL_CHUNK_SIZE = 262144;  // 256 KB ultra-fast same-browser chunk
-const DC_HIGH_WATER = 4 * MB;     // 4 MB pipeline saturation buffer
-const DC_LOW_WATER = 1 * MB;      // 1 MB refill trigger
+const WEBRTC_CHUNK_SIZE = 65536;
+const LOCAL_CHUNK_SIZE = 262144;
+const DC_HIGH_WATER = 4 * MB;
+const DC_LOW_WATER = 1 * MB;
 const MAX_HASH_BYTES = 80 * MB;
 
 const SH = {
@@ -2171,7 +2178,6 @@ async function shMake(retryCount = 0){
   }));
   shRender();
 
-  // 1. Local same-browser tab fallback via BroadcastChannel (zero-overhead raw ArrayBuffers)
   try{
     SH.bc = new BroadcastChannel(PEER_PREFIX + SH.code);
     SH.bc.onmessage = e => {
@@ -2189,7 +2195,6 @@ async function shMake(retryCount = 0){
     };
   }catch(e){}
 
-  // 2. Cross-device Internet P2P via PeerJS (raw DataChannel mode for max throughput)
   const hasPeer = await waitForPeerLib(3500);
   if(SH.cancelled || SH.step !== 2) return;
   if(hasPeer && window.Peer){
@@ -2353,7 +2358,6 @@ async function shConnect(code){
     }
   }, 15000);
 
-  // 1. Local BroadcastChannel
   try{
     SH.bc = new BroadcastChannel(PEER_PREFIX + code);
     SH.bc.onmessage = e => {
@@ -2367,7 +2371,6 @@ async function shConnect(code){
     SH.bc.postMessage(JSON.stringify({ t: "bc-hello" }));
   }catch(e){}
 
-  // 2. PeerJS Cross-Device Internet P2P (raw binary mode)
   const hasPeer = await waitForPeerLib(3500);
   if(SH.cancelled || connected || SH.step !== 2) return;
   if(hasPeer && window.Peer){
@@ -3068,7 +3071,6 @@ document.addEventListener("contextmenu", e => {
 document.addEventListener("click", e => {
   const T = e.target, b = T.closest("button");
 
-  // Submenu click
   if(T.closest("#ctx-sub")){
     if(!b || b.disabled) return;
     const r = CF ? flist(CF.pid).find(x => x.id === CF.id) : null;
@@ -3079,7 +3081,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Context menu click
   if(T.closest("#ctx")){
     if(b && !b.disabled){
       if(b.dataset.hassub){ b.classList.add("sub-open"); openMoveSubmenu(b); return; }
@@ -3094,10 +3095,8 @@ document.addEventListener("click", e => {
   if(!T.closest("#pop") && !T.closest("#fbtn")) $("#pop").classList.remove("show");
   if(!T.closest("#np") && !T.closest("#bell")) $("#np").classList.remove("show");
 
-  // Scrim closes mobile drawer
   if(T.id === "scrim"){ $("#app").classList.remove("drawer"); return; }
 
-  // Preview Modal backdrop / buttons
   if(T.id === "pvm" || T.id === "pvb-stage"){ closePreview(); return; }
   if(b && b.dataset.pv){
     const act = b.dataset.pv, r = PV.list[PV.idx];
@@ -3112,11 +3111,10 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Shortcuts Modal, Upload Modal, Share Modal & Dropzones
   if(T.id === "kbm" || T.closest("[data-kbx]")){ $("#kbm")?.remove(); return; }
   if(T.id === "upm" || T.closest("[data-upx]")){ $("#upm")?.remove(); return; }
   if(T.id === "shm"){
-    if(isTransferLocked()) return; // Disabled background tap while sending or receiving
+    if(isTransferLocked()) return;
     shClose(); return;
   }
   if(T.closest("[data-sx]")){ shClose(); return; }
@@ -3124,7 +3122,6 @@ document.addEventListener("click", e => {
   if(T.closest("#home-dz")){ S.pick = null; $("#fin").click(); return; }
   if(T.closest("#sh-dz")){ $("#fin2").click(); return; }
 
-  // Transfer Card Pause / Resume / Cancel / Delete / Save
   if(b && b.dataset.shsave){
     const it = SH.items.find(x => x.id == b.dataset.shsave);
     if(it && it.blob){ triggerBrowserSave(it.blob, it.name); toast("Saved “" + it.name + "”"); }
@@ -3156,7 +3153,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Share Modal Controls
   if(b && b.dataset.rm !== undefined){ SH.files.splice(+b.dataset.rm, 1); return shRender(); }
   if(b && b.dataset.sh){
     const a = b.dataset.sh;
@@ -3191,7 +3187,6 @@ document.addEventListener("click", e => {
     }
   }
 
-  // Filter Popover
   if(b && b.closest("#pop")){
     if(b.dataset.sort) S.sort = b.dataset.sort;
     if("tag" in b.dataset) S.tag = b.dataset.tag;
@@ -3200,7 +3195,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Storage Breakdown Item Click
   const stItem = T.closest(".st-item");
   if(stItem){
     const kind = stItem.dataset.stkind, id = +stItem.dataset.stid, pid = stItem.dataset.stpid;
@@ -3209,7 +3203,6 @@ document.addEventListener("click", e => {
     if(r) return viewFile(r, pid);
   }
 
-  // Folder Card Click
   const folderEl = T.closest(".folder");
   if(folderEl){
     const id = +folderEl.dataset.id;
@@ -3236,7 +3229,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Folder List Row Click
   const frowEl = T.closest("[data-flist]");
   if(frowEl && !b){
     const id = +frowEl.dataset.flist;
@@ -3251,7 +3243,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // File Row Click
   const fileEl = T.closest(".file[data-fid]");
   if(fileEl && !b){
     const pid = fileEl.dataset.pid || "", id = +fileEl.dataset.fid;
@@ -3269,7 +3260,6 @@ document.addEventListener("click", e => {
 
   if(!b) return;
 
-  // Sidebar & Mobile Tabs
   if(T.closest("#side") && b.dataset.p) $("#app").classList.remove("drawer");
   if(b.id === "tL"){
     if(innerWidth <= 1000) $("#app").classList.toggle("drawer");
@@ -3293,7 +3283,6 @@ document.addEventListener("click", e => {
   if(b.dataset.p) return go(b.dataset.p);
   if(b.dataset.note){ S.note = +b.dataset.note; return render(); }
 
-  // Settings In-Place Flicker-Free Controls
   if(b.dataset.pref){
     const k = b.dataset.pref;
     PREFS[k] = !PREFS[k]; savePrefs();
@@ -3311,7 +3300,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Named Actions
   const actName = b.dataset.act;
   if(!actName) return;
 
@@ -3349,7 +3337,6 @@ document.addEventListener("click", e => {
   }
   if(actName === "new-folder") return newF();
 
-  // Storage Usage Collapsible Toggle
   if(actName === "tg-storage"){
     S.storageExpanded = !S.storageExpanded;
     b.setAttribute("aria-expanded", S.storageExpanded);
@@ -3358,7 +3345,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Multi-Select Actions
   if(actName === "enter-sel"){ S.multiSelect = true; renderActionsBar(); return renderCurrentViewOnly(); }
   if(actName === "exit-sel"){ clearMultiSelect(); renderActionsBar(); return renderCurrentViewOnly(); }
   if(actName === "smart-sel"){
@@ -3433,7 +3419,6 @@ document.addEventListener("click", e => {
     return;
   }
 
-  // Trash & Notes Actions
   if(actName === "empty"){ S.trash = []; return render(); }
   if(actName === "restore") return restore(b.dataset.tid);
   if(actName === "purge"){ S.trash = S.trash.filter(t => t.id != b.dataset.tid); return render(); }
@@ -3467,13 +3452,11 @@ document.addEventListener("click", e => {
   }
 });
 
-// Desktop double-click to open folder
 document.addEventListener("dblclick", e => {
   const el = e.target.closest(".folder");
   if(el && !S.multiSelect) openF(+el.dataset.id);
 });
 
-// Long-press right-click on touch devices
 let lpTimer = null, lpFired = false;
 document.addEventListener("touchstart", e => {
   const el = e.target.closest(".folder, .file[data-fid]");
@@ -3488,7 +3471,6 @@ document.addEventListener("touchstart", e => {
 ["touchend", "touchmove", "touchcancel"].forEach(ev => document.addEventListener(ev, () => clearTimeout(lpTimer), { passive: true }));
 document.addEventListener("click", e => { if(lpFired){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 
-// Text inputs
 document.addEventListener("input", e => {
   if(e.target.id === "pref-devname"){
     PREFS.deviceName = e.target.value.trim() || "KATair Device";
@@ -3501,7 +3483,6 @@ document.addEventListener("input", e => {
   }
 });
 
-// Drag & Drop Uploads / Share
 ["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => {
   e.preventDefault();
   const z = e.target.closest && e.target.closest(".dz-figma, .dz-compact");
@@ -3541,7 +3522,6 @@ $("#fdir").onchange = e => {
   if(fl.length) loadFallbackDirectory(fl);
 };
 
-// Keyboard Shortcuts
 document.addEventListener("keydown", e => {
   const inField = e.target.matches("input, textarea, select");
 
@@ -3568,20 +3548,14 @@ document.addEventListener("keydown", e => {
   if(inField) return;
   if(isTransferLocked()) return;
 
-  // Shift + Backspace -> Go Back
   if(e.shiftKey && e.key === "Backspace"){ e.preventDefault(); return back(); }
-  // ? -> Shortcuts Modal
   if(e.key === "?"){ e.preventDefault(); return openShortcutsModal(); }
-  // / -> Focus Search
   if(e.key === "/" && (S.page === "grid" || S.page === "folder")){
     e.preventDefault(); $("#q")?.focus(); return;
   }
-  // Alt + S -> Open KATair Share
   if(e.altKey && e.key.toLowerCase() === "s"){ e.preventDefault(); return openShare("send"); }
-  // Alt + N -> New Folder
   if(e.altKey && e.key.toLowerCase() === "n" && S.page === "grid"){ e.preventDefault(); return newF(); }
 
-  // Ctrl/Cmd + A -> Select All
   if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && (S.page === "grid" || S.page === "folder")){
     e.preventDefault();
     S.multiSelect = true;
@@ -3621,6 +3595,13 @@ window.addEventListener("hashchange", () => {
   const m = /join-([A-Za-z0-9]{6})/.exec(location.hash || "");
   if(m) openShare("recv", [], m[1].toUpperCase());
 });
+
+/* ===== PWA SERVICE WORKER HOOK (FOR ANDROID APK / TWA) ===== */
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
 
 /* ===== BOOT ===== */
 $("#tL").innerHTML = logo(30, "lgt");
