@@ -525,6 +525,102 @@ h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.02em;min-width:0;max
 .sh-seg{display:flex;width:100%;margin-bottom:14px}
 .sh-seg button{flex:1;padding:9px 12px;font-weight:600}
 
+/* ===== NEARBY BEAM (LOCAL SHARE BEAM) ===== */
+.beam-top{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);
+  margin-bottom:14px;font-size:12.5px;
+}
+.beam-me{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.beam-me b{font-size:13px;display:block}
+.beam-me small{font-size:11.5px;display:block;color:var(--mute)}
+.beam-dot{
+  width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none;
+  box-shadow:0 0 0 4px rgba(34,197,94,.2);animation:beamPulse 2s infinite;
+}
+.beam-dot.off{background:var(--mute);box-shadow:none;animation:none}
+@keyframes beamPulse{0%,100%{box-shadow:0 0 0 3px rgba(34,197,94,.22)}50%{box-shadow:0 0 0 7px rgba(34,197,94,.06)}}
+
+.beam-stage{
+  position:relative;border:1px solid var(--line);border-radius:20px;
+  background:radial-gradient(circle at 50% 35%,rgba(59,130,246,.12),transparent 70%),var(--bg);
+  padding:18px 14px;min-height:198px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;overflow:hidden;
+}
+.beam-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));
+  gap:10px;width:100%;position:relative;z-index:2;
+}
+.beam-dev{
+  position:relative;border:1px solid var(--line);background:var(--panel);
+  border-radius:18px;padding:14px 10px 12px;display:flex;flex-direction:column;
+  align-items:center;gap:7px;cursor:pointer;text-align:center;min-width:0;
+  transition:transform .28s var(--snap),border-color .22s,box-shadow .28s var(--snap);
+}
+.beam-dev:hover{
+  transform:translateY(-3px);border-color:var(--blue);
+  box-shadow:0 12px 26px rgba(59,130,246,.22);
+}
+.beam-dev:active{transform:scale(.96)}
+.beam-av{
+  width:48px;height:48px;border-radius:16px;
+  background:linear-gradient(145deg,var(--blue2),var(--blue));color:#fff;
+  display:grid;place-items:center;box-shadow:0 8px 18px rgba(59,130,246,.32);
+}
+.beam-av .ic{width:22px;height:22px;stroke:#fff}
+.beam-dev b{font-size:13px;width:100%}
+.beam-dev small{font-size:11px;color:var(--mute);display:block;width:100%}
+.beam-tap{
+  font-size:10.5px;font-weight:600;color:var(--blue);
+  background:rgba(59,130,246,.12);padding:2px 9px;border-radius:99px;
+}
+
+.beam-strip{
+  margin-bottom:12px;padding:10px 12px;border-radius:16px;
+  background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.24);
+}
+.beam-strip-h{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--blue);margin-bottom:8px}
+.beam-pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.beam-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;
+  border-radius:99px;border:1px solid var(--line);background:var(--panel);
+  cursor:pointer;flex:none;max-width:210px;transition:all .2s var(--snap);
+}
+.beam-pill:hover{border-color:var(--blue);transform:translateY(-1px);box-shadow:0 6px 14px rgba(59,130,246,.18)}
+.beam-pill .beam-av{width:28px;height:28px;border-radius:50%;box-shadow:none}
+.beam-pill .beam-av .ic{width:14px;height:14px}
+.beam-pill b{font-size:12.5px;max-width:130px}
+
+.nav-live{
+  margin-left:auto;min-width:18px;height:18px;border-radius:99px;padding:0 6px;
+  background:#22c55e;color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;
+}
+#tabs button{position:relative}
+.tab-dot{
+  position:absolute;top:5px;right:calc(50% - 14px);width:7px;height:7px;
+  border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px var(--panel);
+}
+
+/* Incoming Beam Request Floating Card */
+#beam-req{
+  position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:125;
+  width:min(410px,calc(100vw - 24px));pointer-events:none;
+}
+#beam-req:empty{display:none}
+.breq-card{
+  pointer-events:auto;background:var(--panel);border:1.5px solid var(--blue);
+  border-radius:22px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.38);
+  animation:breqDrop .34s var(--snap);display:flex;flex-direction:column;gap:12px;
+}
+@keyframes breqDrop{from{opacity:0;transform:translateY(-18px) scale(.96)}}
+.breq-head{display:flex;align-items:center;gap:12px}
+.breq-files{
+  background:var(--bg);border:1px solid var(--line);border-radius:12px;
+  padding:8px 10px;font-size:12.5px;color:var(--mute);max-height:84px;overflow:auto;
+}
+.breq-acts{display:flex;gap:8px}
+.breq-acts button{flex:1;min-height:40px}
+
 .otp-wrap{
   display:flex;align-items:center;justify-content:center;gap:8px;
   margin:16px auto 12px;width:100%;max-width:348px;
@@ -887,12 +983,14 @@ h1{font-size:22px;font-weight:700;margin:0;letter-spacing:-.02em;min-width:0;max
 <div class="ctx-sub" id="ctx-sub"></div>
 <div class="toast" id="toast"></div>
 <div id="dl-tray"></div>
+<div id="beam-req"></div>
 <div class="np" id="np"></div>
 <nav id="tabs"></nav>
 <div id="scrim"></div>
 
 <input type="file" id="fin" multiple hidden>
 <input type="file" id="fin2" multiple hidden>
+<input type="file" id="fin-beam" multiple hidden>
 <input type="file" id="fdir" webkitdirectory directory multiple hidden>
 
 <script>
@@ -932,7 +1030,11 @@ const IC = {
   move:"M5 12h14M13 6l6 6-6 6",
   tag:"M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8zM7.5 7.5h.01",
   kb:"M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM7 10h.01M11 10h.01M15 10h.01M17 10h.01M8 14h8",
-  paste:"M9 4h6v3H9zM7 5H5v16h14V5h-2"
+  paste:"M9 4h6v3H9zM7 5H5v16h14V5h-2",
+  wifi:"M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01",
+  phone:"M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zM12 18h.01",
+  tablet:"M5 2h14a2 2 0 012 2v16a2 2 0 01-2 2H5a2 2 0 01-2-2V4a2 2 0 012-2zM12 18h.01",
+  laptop:"M3 5a2 2 0 012-2h14a2 2 0 012 2v10H3V5zM2 19h20"
 };
 const ic = k => `<svg class="ic" viewBox="0 0 24 24"><path d="${IC[k] || ""}"/></svg>`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1009,15 +1111,31 @@ function fico(name, s = 34){
 
 /* ===== APPLICATION STATE (0 PRE-POPULATED DUMMY FOLDERS) ===== */
 let F = [];
+function detectDeviceProfile(){
+  const ua = navigator.userAgent || "";
+  const isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const isIPhone = /iPhone/.test(ua);
+  const isAndroid = /Android/.test(ua);
+  const isTablet = isIPad || (isAndroid && !/Mobile/.test(ua));
+  const isPhone = isIPhone || (isAndroid && /Mobile/.test(ua));
+  const os = isIPhone ? "iPhone" : isIPad ? "iPad" : isAndroid ? "Android" : /Mac/.test(ua) ? "Mac" : /Win/.test(ua) ? "Windows" : /CrOS/.test(ua) ? "Chromebook" : "Linux";
+  const devType = isPhone ? "phone" : isTablet ? "tablet" : "laptop";
+  const tag = Math.random().toString(36).slice(2, 4).toUpperCase();
+  return { os, devType, defaultName: `${os} ${isPhone ? "Phone" : isTablet ? "Tablet" : "PC"} (${tag})` };
+}
+const DEV_PROF = detectDeviceProfile();
 const PREFS = Object.assign({
   autoSyncDisk: true,
   autoCleanCache: true,
   autoSaveRecv: true,
-  deviceName: "KATair Device",
+  nearbyDiscoverable: true,
+  autoAcceptBeam: false,
+  nearbyRoom: "",
+  deviceName: DEV_PROF.defaultName,
   defaultView: "grid",
   theme: "system"
 }, JSON.parse(localStorage.getItem("katair_prefs") || localStorage.getItem("katari_prefs") || "{}"));
-if(PREFS.deviceName === "KAtari Device") PREFS.deviceName = "KATair Device";
+if(PREFS.deviceName === "KAtari Device" || PREFS.deviceName === "KATair Device") PREFS.deviceName = DEV_PROF.defaultName;
 const savePrefs = () => localStorage.setItem("katair_prefs", JSON.stringify(PREFS));
 
 const S = {
@@ -1409,6 +1527,7 @@ function back(){
 }
 function go(p){
   if(p === "share") return openShare("send");
+  if(p === "nearby") return openShare("nearby");
   if(p === "home"){
     S.stack = []; clearMultiSelect();
     return shutter(() => { S.page = "home"; S.cur = null; render(); });
@@ -1813,16 +1932,637 @@ const DC_LOW_WATER = 1 * MB;
 const MAX_HASH_BYTES = 80 * MB;
 
 const SH = {
-  mode: "send", step: 1, files: [], code: "", items: [],
+  mode: "nearby", step: 1, files: [], code: "", items: [],
   err: "", otpState: "", otpMsg: "",
   peer: null, conn: null, bc: null, transport: "peerjs",
   curIdx: 0, autoTimer: null, autoSec: 8, peerReady: false,
   paused: false, cancelled: false, wakeLock: null,
   bytesDone: 0, bytesTotal: 0, startTime: 0, lastStatTs: 0,
-  peerName: "", histLocked: false, uiRaf: 0
+  peerName: "", histLocked: false, uiRaf: 0,
+  isBeam: false, targetPeer: null
 };
 
 const mkCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODEA[x % CODEA.length]).join("");
+
+/* ===== ZERO-DEPENDENCY MQTT-OVER-WSS CLIENT + NEARBY SHARE BEAM ENGINE ===== */
+const MQTT_BROKERS = [
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt"
+];
+const _te = new TextEncoder(), _td = new TextDecoder();
+
+function mqttEncLen(n){
+  const out = [];
+  do {
+    let b = n % 128; n = Math.floor(n / 128);
+    if(n > 0) b |= 128;
+    out.push(b);
+  } while(n > 0);
+  return out;
+}
+function mqttEncStr(s){
+  const b = _te.encode(s);
+  return [(b.length >> 8) & 255, b.length & 255, ...b];
+}
+function mqttPkt(typeByte, body){
+  return new Uint8Array([typeByte, ...mqttEncLen(body.length), ...body]);
+}
+
+function createMqttWss(topic, onMsg, onStatus){
+  let ws = null, pingId = 0, reconnId = 0, brokerIdx = 0, closed = false, connected = false;
+
+  const connect = () => {
+    if(closed) return;
+    const url = MQTT_BROKERS[brokerIdx % MQTT_BROKERS.length];
+    try{
+      ws = new WebSocket(url, "mqtt");
+      ws.binaryType = "arraybuffer";
+    }catch(e){
+      brokerIdx++; reconnId = setTimeout(connect, 2500); return;
+    }
+    const openGuard = setTimeout(() => {
+      if(!connected && ws && ws.readyState !== WebSocket.CLOSED){ try{ ws.close(); }catch(e){} }
+    }, 5500);
+
+    ws.onopen = () => {
+      const cid = "kt_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      const body = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30, ...mqttEncStr(cid)];
+      ws.send(mqttPkt(0x10, body));
+    };
+
+    ws.onmessage = ev => {
+      const u8 = new Uint8Array(ev.data);
+      let pos = 0;
+      while(pos < u8.length){
+        const hdr = u8[pos++], type = hdr >> 4, qos = (hdr >> 1) & 3;
+        let mult = 1, rem = 0, byte = 0;
+        do {
+          if(pos >= u8.length) return;
+          byte = u8[pos++];
+          rem += (byte & 127) * mult;
+          mult *= 128;
+        } while((byte & 128) !== 0);
+        const end = pos + rem;
+        if(end > u8.length) return;
+
+        if(type === 2){
+          clearTimeout(openGuard);
+          connected = true;
+          ws.send(mqttPkt(0x82, [0, 1, ...mqttEncStr(topic), 0]));
+          clearInterval(pingId);
+          pingId = setInterval(() => {
+            if(ws && ws.readyState === WebSocket.OPEN) ws.send(new Uint8Array([0xC0, 0x00]));
+          }, 22000);
+          onStatus && onStatus(true);
+        } else if(type === 3){
+          let p = pos;
+          const tLen = (u8[p] << 8) | u8[p + 1];
+          p += 2 + tLen + (qos > 0 ? 2 : 0);
+          try{
+            const txt = _td.decode(u8.subarray(p, end));
+            onMsg && onMsg(JSON.parse(txt));
+          }catch(e){}
+        }
+        pos = end;
+      }
+    };
+
+    ws.onerror = () => {};
+    ws.onclose = () => {
+      clearTimeout(openGuard);
+      clearInterval(pingId);
+      const wasConn = connected;
+      connected = false;
+      onStatus && onStatus(false);
+      if(!closed){
+        if(!wasConn) brokerIdx++;
+        reconnId = setTimeout(connect, wasConn ? 1800 : 3200);
+      }
+    };
+  };
+
+  connect();
+
+  return {
+    pub(obj){
+      if(!connected || !ws || ws.readyState !== WebSocket.OPEN) return false;
+      try{
+        const payload = _te.encode(JSON.stringify(obj));
+        ws.send(mqttPkt(0x30, [...mqttEncStr(topic), ...payload]));
+        return true;
+      }catch(e){ return false; }
+    },
+    close(){
+      closed = true;
+      clearInterval(pingId); clearTimeout(reconnId);
+      try{ if(ws && ws.readyState === WebSocket.OPEN) ws.send(new Uint8Array([0xE0, 0x00])); ws && ws.close(); }catch(e){}
+    }
+  };
+}
+
+const BEAM = {
+  id: (sessionStorage.getItem("katair_beam_id") || (() => {
+    const v = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(16).padStart(2, "0")).join("");
+    sessionStorage.setItem("katair_beam_id", v);
+    return v;
+  })()),
+  peerId: "",
+  peer: null,
+  peerOpen: false,
+  mqtt: null,
+  mqttOnline: false,
+  bc: null,
+  lanHash: "",
+  roomLabel: "Detecting Wi-Fi…",
+  peers: new Map(),
+  pendingTarget: null,
+  incoming: null,
+  hbId: 0,
+  pruneId: 0
+};
+BEAM.peerId = "katair-beam-v1-" + BEAM.id;
+
+async function detectLanHash(){
+  if(PREFS.nearbyRoom && PREFS.nearbyRoom.trim()){
+    const clean = PREFS.nearbyRoom.trim().toLowerCase();
+    BEAM.roomLabel = "Room: " + PREFS.nearbyRoom.trim();
+    const h = await computeBlobHash(new Blob(["katair-room:" + clean]));
+    return h ? h.slice(0, 16) : clean.replace(/[^a-z0-9]/g, "").slice(0, 16);
+  }
+  const endpoints = [
+    async () => (await (await fetch("https://api.ipify.org?format=json", { cache: "no-store" })).json()).ip,
+    async () => (await (await fetch("https://ipv4.icanhazip.com", { cache: "no-store" })).text()).trim(),
+    async () => (await (await fetch("https://api64.ipify.org?format=json", { cache: "no-store" })).json()).ip
+  ];
+  for(const fn of endpoints){
+    try{
+      const ip = await Promise.race([fn(), new Promise((_, r) => setTimeout(() => r(0), 3500))]);
+      if(ip && ip.length >= 7){
+        BEAM.roomLabel = "Same Wi-Fi (Auto)";
+        const h = await computeBlobHash(new Blob(["katair-lan-v1:" + ip]));
+        return h ? h.slice(0, 16) : btoa(ip).replace(/[^a-zA-Z0-9]/g, "").slice(0, 16);
+      }
+    }catch(e){}
+  }
+  BEAM.roomLabel = "Local Browser Only";
+  return "";
+}
+
+function beamPayload(type = "presence", extra = {}){
+  return {
+    type,
+    id: BEAM.id,
+    peerId: BEAM.peerId,
+    name: PREFS.deviceName,
+    devType: DEV_PROF.devType,
+    os: DEV_PROF.os,
+    peerOpen: BEAM.peerOpen,
+    ts: Date.now(),
+    ...extra
+  };
+}
+
+function beamBroadcast(type = "presence", extra = {}){
+  if(!PREFS.nearbyDiscoverable && type !== "bye") return;
+  const pkt = beamPayload(type, extra);
+  try{ BEAM.bc && BEAM.bc.postMessage(pkt); }catch(e){}
+  try{ BEAM.mqtt && BEAM.mqtt.pub(pkt); }catch(e){}
+}
+
+function beamHandleSignal(msg, via){
+  if(!msg || msg.id === BEAM.id) return;
+  if(msg.type === "bye"){
+    if(BEAM.peers.delete(msg.id)) beamNotifyUI();
+    return;
+  }
+  if(msg.type === "presence" || msg.type === "hello"){
+    const existing = BEAM.peers.get(msg.id);
+    const nextVia = (existing && existing.via === "bc") || via === "bc" ? "bc" : "lan";
+    BEAM.peers.set(msg.id, {
+      id: msg.id,
+      peerId: msg.peerId,
+      name: msg.name || "KATair Device",
+      devType: msg.devType || "laptop",
+      os: msg.os || "Device",
+      peerOpen: !!msg.peerOpen,
+      via: nextVia,
+      seenAt: Date.now()
+    });
+    if(msg.type === "hello" && PREFS.nearbyDiscoverable){
+      const reply = beamPayload("presence");
+      if(via === "bc") try{ BEAM.bc && BEAM.bc.postMessage(reply); }catch(e){}
+      else try{ BEAM.mqtt && BEAM.mqtt.pub(reply); }catch(e){}
+    }
+    beamNotifyUI();
+  } else if(msg.type === "beam-bc-req" && msg.to === BEAM.id){
+    beamReceiveIncoming({
+      via: "bc",
+      txId: msg.txId,
+      sender: msg.sender || "KATair Device",
+      devType: msg.devType || "laptop",
+      files: msg.files || []
+    });
+  } else if(msg.type === "beam-bc-cancel" && msg.to === BEAM.id){
+    if(BEAM.incoming && BEAM.incoming.txId === msg.txId){
+      BEAM.incoming = null;
+      renderIncomingBeamPopup();
+      toast("Sender cancelled the transfer");
+    }
+  }
+}
+
+function beamNotifyUI(){
+  const count = BEAM.peers.size;
+  const sideBadge = $("#beam-side-cnt");
+  if(sideBadge){
+    sideBadge.textContent = count;
+    sideBadge.style.display = count ? "grid" : "none";
+  }
+  const tabDot = $("#tab-beam-dot");
+  if(tabDot) tabDot.style.display = count ? "block" : "none";
+
+  if($("#shm") && SH.step === 1 && (SH.mode === "nearby" || SH.mode === "send")){
+    const nearbyGrid = $("#beam-grid-slot");
+    if(nearbyGrid){
+      nearbyGrid.innerHTML = beamDevicesHTML();
+      refreshMarquees(nearbyGrid);
+    }
+    const stripSlot = $("#beam-strip-slot");
+    if(stripSlot){
+      stripSlot.innerHTML = beamQuickStripHTML();
+      refreshMarquees(stripSlot);
+    }
+    const stLbl = $("#beam-room-lbl");
+    if(stLbl) stLbl.textContent = beamStatusLine();
+  }
+}
+
+function beamStatusLine(){
+  if(!PREFS.nearbyDiscoverable) return "Discovery paused in Settings";
+  const count = BEAM.peers.size;
+  const net = BEAM.mqttOnline ? BEAM.roomLabel : (BEAM.lanHash ? "Connecting Wi-Fi radar…" : BEAM.roomLabel);
+  return count ? `${count} nearby device${count === 1 ? "" : "s"} · ${net}` : net;
+}
+
+async function initNearbyBeam(){
+  stopNearbyBeam(true);
+  if(!PREFS.nearbyDiscoverable){
+    beamNotifyUI();
+    return;
+  }
+
+  try{
+    BEAM.bc = new BroadcastChannel("katair-beam-v1");
+    BEAM.bc.onmessage = e => beamHandleSignal(e.data, "bc");
+    BEAM.bc.postMessage(beamPayload("hello"));
+  }catch(e){}
+
+  const hasPeer = await waitForPeerLib(4000);
+  if(hasPeer && window.Peer && !BEAM.peer){
+    const attachPeer = () => {
+      try{
+        const p = BEAM.peer = new Peer(BEAM.peerId, { config: ICE_CFG });
+        p.on("open", () => {
+          BEAM.peerOpen = true;
+          beamBroadcast("hello");
+          beamNotifyUI();
+        });
+        p.on("connection", conn => {
+          let offerHandled = false;
+          conn.on("open", () => {
+            if(conn.dataChannel) conn.dataChannel.binaryType = "arraybuffer";
+          });
+          conn.on("data", d => {
+            if(!offerHandled){
+              const m = parseCtrlMsg(d);
+              if(m && m.t === "beam-offer"){
+                offerHandled = true;
+                beamReceiveIncoming({
+                  via: "peerjs",
+                  conn,
+                  sender: m.sender || "KATair Device",
+                  devType: m.devType || "laptop",
+                  files: m.files || []
+                });
+                return;
+              }
+            }
+            if(SH.conn === conn && SH.step === 3){
+              shHandleRecv(d, msg => conn.send(JSON.stringify(msg)));
+            }
+          });
+          conn.on("close", () => {
+            if(BEAM.incoming && BEAM.incoming.conn === conn){
+              BEAM.incoming = null;
+              renderIncomingBeamPopup();
+              toast("Sender disconnected");
+            } else if(SH.conn === conn && SH.step === 3 && !SH.cancelled){
+              shFail("Sender disconnected before transfer completed.");
+            }
+          });
+        });
+        p.on("disconnected", () => {
+          BEAM.peerOpen = false;
+          if(PREFS.nearbyDiscoverable && p && !p.destroyed){
+            setTimeout(() => { try{ p.reconnect(); }catch(e){} }, 2500);
+          }
+        });
+        p.on("error", () => { BEAM.peerOpen = false; });
+      }catch(e){}
+    };
+    attachPeer();
+  }
+
+  BEAM.lanHash = await detectLanHash();
+  if(BEAM.lanHash && PREFS.nearbyDiscoverable){
+    const topic = "katair/beam/v1/" + BEAM.lanHash;
+    BEAM.mqtt = createMqttWss(
+      topic,
+      msg => beamHandleSignal(msg, "lan"),
+      online => {
+        BEAM.mqttOnline = online;
+        if(online) beamBroadcast("hello");
+        beamNotifyUI();
+      }
+    );
+  } else {
+    beamNotifyUI();
+  }
+
+  BEAM.hbId = setInterval(() => beamBroadcast("presence"), 4200);
+  BEAM.pruneId = setInterval(() => {
+    const now = Date.now();
+    let changed = false;
+    BEAM.peers.forEach((p, id) => {
+      if(now - p.seenAt > 12500){ BEAM.peers.delete(id); changed = true; }
+    });
+    if(changed) beamNotifyUI();
+  }, 3500);
+}
+
+function stopNearbyBeam(keepPeer = false){
+  if(BEAM.hbId){ clearInterval(BEAM.hbId); BEAM.hbId = 0; }
+  if(BEAM.pruneId){ clearInterval(BEAM.pruneId); BEAM.pruneId = 0; }
+  beamBroadcast("bye");
+  try{ BEAM.mqtt && BEAM.mqtt.close(); }catch(e){}
+  try{ BEAM.bc && BEAM.bc.close(); }catch(e){}
+  BEAM.mqtt = null; BEAM.bc = null; BEAM.mqttOnline = false;
+  if(!keepPeer && BEAM.peer){
+    try{ BEAM.peer.destroy(); }catch(e){}
+    BEAM.peer = null; BEAM.peerOpen = false;
+  }
+  BEAM.peers.clear();
+  beamNotifyUI();
+}
+
+function beamReceiveIncoming(req){
+  if(SH.step === 3 || BEAM.incoming){
+    if(req.via === "peerjs" && req.conn){
+      try{ req.conn.send(JSON.stringify({ t: "beam-decline", reason: "busy" })); setTimeout(() => req.conn.close(), 200); }catch(e){}
+    } else if(req.via === "bc"){
+      try{
+        const ch = new BroadcastChannel("katair-beam-tx-" + req.txId);
+        ch.postMessage(JSON.stringify({ t: "beam-decline", reason: "busy" }));
+        setTimeout(() => ch.close(), 200);
+      }catch(e){}
+    }
+    return;
+  }
+  BEAM.incoming = req;
+  if(PREFS.autoAcceptBeam){
+    acceptIncomingBeam();
+  } else {
+    renderIncomingBeamPopup();
+  }
+}
+
+function renderIncomingBeamPopup(){
+  const box = $("#beam-req");
+  if(!box) return;
+  const inc = BEAM.incoming;
+  if(!inc){ box.innerHTML = ""; return; }
+  const totalBytes = inc.files.reduce((a, f) => a + (f.size || 0), 0);
+  const devIcon = IC[inc.devType] ? inc.devType : "laptop";
+  box.innerHTML = `<div class="breq-card">
+    <div class="breq-head">
+      <div class="beam-av">${ic(devIcon)}</div>
+      <div style="flex:1;min-width:0;overflow:hidden">
+        <b class="mq"><span>${esc(inc.sender)}</span></b>
+        <small>Wants to beam ${inc.files.length} file${inc.files.length === 1 ? "" : "s"} · ${fmt(totalBytes)}</small>
+      </div>
+    </div>
+    <div class="breq-files">
+      ${inc.files.slice(0, 4).map(f => `<div class="mq"><span>• ${esc(f.name)} (${fmt(f.size)})</span></div>`).join("")}
+      ${inc.files.length > 4 ? `<div>+ ${inc.files.length - 4} more file${inc.files.length - 4 === 1 ? "" : "s"}</div>` : ""}
+    </div>
+    <div class="breq-acts">
+      <button class="ghost" data-breq="decline">Decline</button>
+      <button class="btn primary" data-breq="accept">${ic("dl")}Accept & Receive</button>
+    </div>
+  </div>`;
+  refreshMarquees(box);
+}
+
+function declineIncomingBeam(){
+  const inc = BEAM.incoming;
+  BEAM.incoming = null;
+  renderIncomingBeamPopup();
+  if(!inc) return;
+  if(inc.via === "peerjs" && inc.conn){
+    try{ inc.conn.send(JSON.stringify({ t: "beam-decline" })); setTimeout(() => inc.conn.close(), 250); }catch(e){}
+  } else if(inc.via === "bc"){
+    try{
+      const ch = new BroadcastChannel("katair-beam-tx-" + inc.txId);
+      ch.postMessage(JSON.stringify({ t: "beam-decline" }));
+      setTimeout(() => ch.close(), 250);
+    }catch(e){}
+  }
+}
+
+function acceptIncomingBeam(){
+  const inc = BEAM.incoming;
+  BEAM.incoming = null;
+  renderIncomingBeamPopup();
+  if(!inc) return;
+
+  shClose();
+  Object.assign(SH, {
+    mode: "recv", step: 3, isBeam: true, targetPeer: null,
+    peerName: inc.sender, cancelled: false, paused: false,
+    bytesTotal: inc.files.reduce((a, f) => a + (f.size || 0), 0),
+    bytesDone: 0, startTime: performance.now(),
+    items: inc.files.map(f => ({
+      id: ++S.seq, name: f.name, size: f.size, type: f.type, folder: f.folder || "",
+      got: 0, chunks: [], state: "queued", verb: "Downloading", progress: 0
+    }))
+  });
+
+  const o = document.createElement("div");
+  o.className = "ovl"; o.id = "shm";
+  o.innerHTML = `<div class="upc"></div>`;
+  document.body.appendChild(o);
+  acquireWakeLock();
+
+  if(inc.via === "peerjs"){
+    SH.transport = "peerjs";
+    SH.conn = inc.conn;
+    shRender();
+    try{ inc.conn.send(JSON.stringify({ t: "beam-accept" })); }catch(e){ shFail("Could not accept connection."); }
+  } else {
+    SH.transport = "beam-bc";
+    const ch = SH.bc = new BroadcastChannel("katair-beam-tx-" + inc.txId);
+    ch.onmessage = e => shHandleRecv(e.data, msg => ch.postMessage(JSON.stringify(msg)));
+    shRender();
+    ch.postMessage(JSON.stringify({ t: "beam-accept" }));
+  }
+}
+
+async function beamToDevice(peerInfo, files){
+  if(!peerInfo) return;
+  if(!files || !files.length){
+    BEAM.pendingTarget = peerInfo;
+    $("#fin-beam").click();
+    return;
+  }
+
+  shTear();
+  SH.mode = "send";
+  SH.isBeam = true;
+  SH.targetPeer = peerInfo;
+  SH.files = files;
+  SH.cancelled = false;
+  SH.paused = false;
+  SH.step = 2;
+  SH.bytesTotal = files.reduce((a, x) => a + (x.size || 0), 0);
+  SH.bytesDone = 0;
+  SH.items = files.map(x => ({
+    id: ++S.seq, name: x.name, size: x.size, folder: x.folder || "",
+    state: "queued", verb: "Sending", progress: 0
+  }));
+
+  if(!$("#shm")){
+    const o = document.createElement("div");
+    o.className = "ovl"; o.id = "shm";
+    o.innerHTML = `<div class="upc"></div>`;
+    document.body.appendChild(o);
+  }
+  shRender();
+
+  const metaFiles = files.map(x => ({ name: x.name, size: x.size, type: x.type, folder: x.folder || "" }));
+  let accepted = false;
+  const guard = setTimeout(() => {
+    if(!accepted && SH.step === 2 && !SH.cancelled){
+      shFail(`No response from “${peerInfo.name}”. Make sure KATair is open on that device.`);
+    }
+  }, 30000);
+
+  if(peerInfo.via === "bc"){
+    SH.transport = "beam-bc";
+    const txId = Math.random().toString(36).slice(2, 10);
+    SH._beamTxId = txId;
+    const ch = SH.bc = new BroadcastChannel("katair-beam-tx-" + txId);
+    ch.onmessage = e => {
+      const m = parseCtrlMsg(e.data);
+      if(!m) return;
+      if(m.t === "beam-accept" && !accepted){
+        accepted = true; clearTimeout(guard);
+        SH.step = 3; SH.startTime = performance.now(); shRender();
+        acquireWakeLock();
+        shSendOver(payload => ch.postMessage(payload), null, true);
+      } else if(m.t === "beam-decline"){
+        clearTimeout(guard);
+        shFail(m.reason === "busy" ? `“${peerInfo.name}” is busy with another transfer.` : `“${peerInfo.name}” declined the transfer.`);
+      } else if(m.t === "pause"){ shSetPaused(true, true); }
+      else if(m.t === "resume"){ shSetPaused(false, true); }
+      else if(m.t === "cancel"){ shFail("Receiver cancelled the transfer."); }
+      else if(m.t === "ack"){ shFinishSend(); }
+    };
+    BEAM.bc && BEAM.bc.postMessage({
+      type: "beam-bc-req", txId, to: peerInfo.id, id: BEAM.id,
+      sender: PREFS.deviceName, devType: DEV_PROF.devType, files: metaFiles
+    });
+    return;
+  }
+
+  SH.transport = "peerjs";
+  if(!BEAM.peer || BEAM.peer.destroyed){
+    await initNearbyBeam();
+  }
+  if(!BEAM.peer){
+    clearTimeout(guard);
+    return shFail("P2P engine is still starting — try tapping the device again.");
+  }
+
+  try{
+    const conn = SH.conn = BEAM.peer.connect(peerInfo.peerId, { reliable: true, serialization: "raw" });
+    conn.on("open", () => {
+      if(conn.dataChannel) conn.dataChannel.binaryType = "arraybuffer";
+      conn.send(JSON.stringify({
+        t: "beam-offer", sender: PREFS.deviceName, devType: DEV_PROF.devType, files: metaFiles
+      }));
+    });
+    conn.on("data", d => {
+      const m = parseCtrlMsg(d);
+      if(!m) return;
+      if(m.t === "beam-accept" && !accepted){
+        accepted = true; clearTimeout(guard);
+        SH.step = 3; SH.startTime = performance.now(); shRender();
+        acquireWakeLock();
+        shSendOver(payload => conn.send(payload), () => conn.dataChannel, true);
+      } else if(m.t === "beam-decline"){
+        clearTimeout(guard);
+        shFail(m.reason === "busy" ? `“${peerInfo.name}” is busy with another transfer.` : `“${peerInfo.name}” declined the transfer.`);
+      } else if(m.t === "pause"){ shSetPaused(true, true); }
+      else if(m.t === "resume"){ shSetPaused(false, true); }
+      else if(m.t === "cancel"){ shFail("Receiver cancelled the transfer."); }
+      else if(m.t === "ack"){ shFinishSend(); }
+    });
+    conn.on("error", () => {
+      clearTimeout(guard);
+      if(!SH.cancelled && SH.step < 4) shFail(`Could not connect directly to “${peerInfo.name}”.`);
+    });
+    conn.on("close", () => {
+      clearTimeout(guard);
+      if(SH.step === 3 && !SH.cancelled) shFail("Peer disconnected during transfer.");
+      else if(SH.step === 2 && !accepted && !SH.cancelled) shFail(`“${peerInfo.name}” closed the connection.`);
+    });
+  }catch(e){
+    clearTimeout(guard);
+    shFail("Could not initiate Beam connection.");
+  }
+}
+
+function beamDevicesHTML(){
+  const peers = [...BEAM.peers.values()];
+  if(!peers.length){
+    return `<div class="radar" style="margin:6px 0"><i></i><i></i><i></i><span>${PREFS.nearbyDiscoverable ? "Scanning for nearby KATair devices…" : "Nearby discovery is turned off"}</span></div>
+      <small style="text-align:center;max-width:300px">Open KATair on another device on the same Wi-Fi — its name will appear right here to tap and send.</small>`;
+  }
+  return `<div class="beam-grid">${peers.map(p => {
+    const devIcon = IC[p.devType] ? p.devType : "laptop";
+    return `<button class="beam-dev" data-beam="${esc(p.id)}">
+      <div class="beam-av">${ic(devIcon)}</div>
+      <b class="mq"><span>${esc(p.name)}</span></b>
+      <small>${esc(p.os)} · ${p.via === "bc" ? "This browser" : "Nearby Wi-Fi"}</small>
+      <span class="beam-tap">${SH.files.length ? `Tap to beam (${SH.files.length})` : "Tap to send"}</span>
+    </button>`;
+  }).join("")}</div>`;
+}
+
+function beamQuickStripHTML(){
+  const peers = [...BEAM.peers.values()];
+  if(!peers.length) return "";
+  return `<div class="beam-strip">
+    <div class="beam-strip-h"><span>Nearby Devices · Tap to Beam Fast</span><span>${peers.length} online</span></div>
+    <div class="beam-pills">${peers.map(p => {
+      const devIcon = IC[p.devType] ? p.devType : "laptop";
+      return `<button class="beam-pill" data-beam="${esc(p.id)}">
+        <span class="beam-av">${ic(devIcon)}</span>
+        <b class="mq"><span>${esc(p.name)}</span></b>
+      </button>`;
+    }).join("")}</div>
+  </div>`;
+}
 
 function isTransferLocked(){
   return Boolean($("#shm") && (SH.step === 2 || SH.step === 3));
@@ -1930,7 +2670,12 @@ function shTear(){
 }
 function shClose(){
   if(SH.step === 3) shSendControl({ t: "cancel" });
+  if(SH.step === 2 && SH.isBeam && SH.transport === "beam-bc" && SH.targetPeer && SH._beamTxId){
+    try{ BEAM.bc && BEAM.bc.postMessage({ type: "beam-bc-cancel", to: SH.targetPeer.id, txId: SH._beamTxId, id: BEAM.id }); }catch(e){}
+  }
   SH.step = 1;
+  SH.isBeam = false;
+  SH.targetPeer = null;
   shTear();
   const m = $("#shm");
   if(m) m.remove();
@@ -1955,18 +2700,20 @@ function shFail(msg, toOtp = false){
   shRender();
 }
 
-function openShare(mode = "send", entries = [], code = ""){
+function openShare(mode = "nearby", entries = [], code = ""){
   shClose();
   Object.assign(SH, {
     mode, step: 1, files: entries || [], code: code || "", items: [],
     err: "", otpState: "", otpMsg: "", curIdx: 0, peerReady: false,
-    paused: false, cancelled: false, bytesDone: 0, bytesTotal: 0, peerName: ""
+    paused: false, cancelled: false, bytesDone: 0, bytesTotal: 0, peerName: "",
+    isBeam: false, targetPeer: null
   });
   const o = document.createElement("div");
   o.className = "ovl"; o.id = "shm";
   o.innerHTML = `<div class="upc"></div>`;
   document.body.appendChild(o);
   shRender();
+  if(mode === "nearby") beamBroadcast("hello");
   if(mode === "recv" && code && code.length === 6) shConnect(code);
 }
 
@@ -2007,20 +2754,41 @@ function shRender(){
   syncBackgroundLock();
   const s = SH.step, m = SH.mode;
   const head = `<div class="up-head">
-    <div class="up-icbox">${ic("share")}</div>
+    <div class="up-icbox">${ic(m === "nearby" ? "wifi" : "share")}</div>
     <div style="flex:1;min-width:0">
-      <h3>KATair Share</h3>
-      <p>Direct high-speed P2P transfer · No cloud limits</p>
+      <h3>${m === "nearby" ? "Nearby Beam" : "KATair Share"}</h3>
+      <p>${m === "nearby" ? "Tap a nearby device on Wi-Fi to send instantly" : "Direct high-speed P2P transfer · No cloud limits"}</p>
     </div>
     <button class="ib" data-sx aria-label="Close">${ic("x")}</button>
   </div>
-  ${s === 1 ? `<div class="seg sh-seg"><button data-sh="send" class="${m === "send" ? "on" : ""}">Send</button><button data-sh="recv" class="${m === "recv" ? "on" : ""}">Receive</button></div>` : ""}`;
+  ${s === 1 ? `<div class="seg sh-seg">
+    <button data-sh="nearby" class="${m === "nearby" ? "on" : ""}">Nearby${BEAM.peers.size ? ` (${BEAM.peers.size})` : ""}</button>
+    <button data-sh="send" class="${m === "send" ? "on" : ""}">Send Code</button>
+    <button data-sh="recv" class="${m === "recv" ? "on" : ""}">Receive</button>
+  </div>` : ""}`;
 
   let body = "";
-  if(s === 1 && m === "send"){
+  if(s === 1 && m === "nearby"){
+    body = `<div class="beam-top">
+        <div class="beam-me">
+          <span class="beam-dot ${PREFS.nearbyDiscoverable ? "" : "off"}"></span>
+          <div style="min-width:0;flex:1;overflow:hidden">
+            <b class="mq"><span>You: ${esc(PREFS.deviceName)}</span></b>
+            <small id="beam-room-lbl">${esc(beamStatusLine())}</small>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex:none">
+          <button class="ghost" style="padding:5px 9px;font-size:12px" data-sh="editdev">${ic("edit")}Name</button>
+          <button class="ghost" style="padding:5px 9px;font-size:12px" data-sh="beamroom">${ic("wifi")}Room</button>
+        </div>
+      </div>
+      ${SH.files.length ? `<div style="font-size:12.5px;color:var(--blue);font-weight:600;margin-bottom:8px">Ready to beam ${SH.files.length} file${SH.files.length === 1 ? "" : "s"} — tap a device below:</div>` : ""}
+      <div class="beam-stage" id="beam-grid-slot">${beamDevicesHTML()}</div>`;
+  } else if(s === 1 && m === "send"){
     const totalBytes = SH.files.reduce((a, x) => a + (x.size || 0), 0);
     const folderOpts = F.filter(f => f.files.length).map(f => `<option value="${f.id}">${esc(f.n)} (${f.files.length} files)</option>`).join("");
-    body = `<div class="dz-figma" id="sh-dz" tabindex="0" role="button">
+    body = `<div id="beam-strip-slot">${beamQuickStripHTML()}</div>
+      <div class="dz-figma" id="sh-dz" tabindex="0" role="button">
         <b>Drag and drop files to share</b>
         <span>Sent directly peer-to-peer · End-to-end encrypted WebRTC</span>
         <div class="dz-or">OR</div>
@@ -2035,6 +2803,15 @@ function shRender(){
   } else if(s === 1 && m === "recv"){
     body = `${otpHTML()}
       <button class="btn primary" style="width:100%;margin-top:8px;min-height:44px" data-sh="connect" ${SH.code.length === 6 && SH.otpState !== "invalid" ? "" : "disabled"}>Connect & Receive</button>`;
+  } else if(s === 2 && m === "send" && SH.isBeam && SH.targetPeer){
+    const devIcon = IC[SH.targetPeer.devType] ? SH.targetPeer.devType : "laptop";
+    body = `<div style="text-align:center;padding:10px 0">
+        <div class="beam-av" style="margin:0 auto 10px;width:58px;height:58px;border-radius:18px">${ic(devIcon)}</div>
+        <h3 style="margin:0 0 4px">Beaming to ${esc(SH.targetPeer.name)}</h3>
+        <div class="radar"><i></i><i></i><i></i><span>Waiting for ${esc(SH.targetPeer.name)} to tap Accept…</span></div>
+        <small>${SH.files.length} file${SH.files.length === 1 ? "" : "s"} · ${fmt(SH.bytesTotal)}</small>
+        <div style="margin-top:14px"><button class="ghost" data-sx>Cancel</button></div>
+      </div>`;
   } else if(s === 2 && m === "send"){
     const canWebShare = typeof navigator.share === "function";
     body = `<div style="text-align:center">
@@ -2263,7 +3040,7 @@ async function waitBufferLow(dc){
 }
 
 function resolveChunkSize(){
-  if(SH.transport === "local") return LOCAL_CHUNK_SIZE;
+  if(SH.transport === "local" || SH.transport === "beam-bc") return LOCAL_CHUNK_SIZE;
   let sz = WEBRTC_CHUNK_SIZE;
   try{
     const maxMsg = SH.conn?.peerConnection?.sctp?.maxMessageSize;
@@ -2272,13 +3049,15 @@ function resolveChunkSize(){
   return sz;
 }
 
-async function shSendOver(sendFn, getDC){
+async function shSendOver(sendFn, getDC, skipMeta = false){
   try{
-    sendFn(JSON.stringify({
-      t: "meta",
-      sender: PREFS.deviceName,
-      files: SH.files.map(x => ({ name: x.name, size: x.size, type: x.type, folder: x.folder || "" }))
-    }));
+    if(!skipMeta){
+      sendFn(JSON.stringify({
+        t: "meta",
+        sender: PREFS.deviceName,
+        files: SH.files.map(x => ({ name: x.name, size: x.size, type: x.type, folder: x.folder || "" }))
+      }));
+    }
     const chunkSize = resolveChunkSize();
 
     for(let i = 0; i < SH.files.length; i++){
@@ -2312,7 +3091,7 @@ async function shSendOver(sendFn, getDC){
         card.progress = total ? Math.min(0.99, off / total) : 1;
         scheduleShUiUpdate(card);
         chunkCount++;
-        if(SH.transport === "local" && chunkCount % 16 === 0) await new Promise(r => setTimeout(r, 0));
+        if((SH.transport === "local" || SH.transport === "beam-bc") && chunkCount % 16 === 0) await new Promise(r => setTimeout(r, 0));
       }
 
       const sha256 = await hashPromise;
@@ -2742,11 +3521,11 @@ function connectHeroHTML(){
   return `<div class="hero">
     ${logo(66, "lgh")}
     <h2>Transfer Files Directly with KATair</h2>
-    <p>Send and receive files or folders peer-to-peer with no cloud limits — or link a local folder on your device to browse and share directly.</p>
+    <p>Tap a nearby device on Wi-Fi to beam files fast, or share across the internet with a 6-character code — no cloud limits.</p>
     <div class="hero-acts">
-      <button class="btn primary" data-p="share">${ic("share")}Send / Receive Files</button>
+      <button class="btn primary" data-p="nearby">${ic("wifi")}Nearby Beam</button>
+      <button class="ghost" data-p="share">${ic("share")}Send / Receive Code</button>
       <button class="ghost" data-act="connect-fs">${ic("drive")}Link System Folder</button>
-      <button class="ghost" data-act="new-folder">${ic("plus")}New Virtual Folder</button>
     </div>
   </div>`;
 }
@@ -2812,7 +3591,9 @@ function settingsHTML(){
       row("Auto-Clean Cache After 2 Days", "Automatically clear remembered folder cache after 48 hours", tg(PREFS.autoCleanCache, "autoCleanCache", "Auto-clean cache after 2 days"))
     ]),
     card("KATair P2P Share", [
-      row("Device Share Name", "Displayed to peers when transferring files", `<input class="fld" id="pref-devname" value="${esc(PREFS.deviceName)}">`),
+      row("Device Share Name", "Shown on Nearby Beam radar and to connected peers", `<input class="fld" id="pref-devname" value="${esc(PREFS.deviceName)}">`),
+      row("Discoverable on Local Wi-Fi (Nearby Beam)", "Let other KATair devices on your Wi-Fi see your name and tap to send", tg(PREFS.nearbyDiscoverable, "nearbyDiscoverable", "Discoverable on Local Wi-Fi")),
+      row("Auto-Accept Nearby Beam", "Automatically accept incoming files from nearby devices without asking", tg(PREFS.autoAcceptBeam, "autoAcceptBeam", "Auto-accept Nearby Beam")),
       row("Auto-Download Received Files", "Automatically trigger browser download when receiving P2P files", tg(PREFS.autoSaveRecv, "autoSaveRecv", "Auto-download received files"))
     ]),
     card("Appearance & Layout", [
@@ -2838,6 +3619,7 @@ function renderSide(){
     ...F.map(f => ["", `<span class="t mq"><span>${esc(f.n)}</span></span>`, "f" + f.id, P === "folder" && S.cur === f.id, "sub"]),
     ["notes", "Notes", "notes", P === "notes"],
     ["trash", "Trash", "trash", P === "trash", "", S.trash.length ? `<span class="badge">${S.trash.length}</span>` : ""],
+    ["wifi", "Nearby Beam", "nearby", false, "", `<span class="nav-live" id="beam-side-cnt" style="display:${BEAM.peers.size ? "grid" : "none"}">${BEAM.peers.size}</span>`],
     ["share", "Share", "share", false],
     "sp",
     ["set", "Settings", "settings", P === "settings"]
@@ -3154,9 +3936,33 @@ document.addEventListener("click", e => {
   }
 
   if(b && b.dataset.rm !== undefined){ SH.files.splice(+b.dataset.rm, 1); return shRender(); }
+  if(b && b.dataset.breq){
+    if(b.dataset.breq === "accept") return acceptIncomingBeam();
+    return declineIncomingBeam();
+  }
+  if(b && b.dataset.beam){
+    const peer = BEAM.peers.get(b.dataset.beam);
+    if(peer) return beamToDevice(peer, SH.files);
+    return toast("Device went offline");
+  }
   if(b && b.dataset.sh){
     const a = b.dataset.sh;
-    if(a === "send" || a === "recv"){ SH.mode = a; SH.step = 1; SH.code = ""; SH.otpState = ""; SH.otpMsg = ""; return shRender(); }
+    if(a === "nearby" || a === "send" || a === "recv"){
+      SH.mode = a; SH.step = 1; SH.code = ""; SH.otpState = ""; SH.otpMsg = "";
+      if(a === "nearby") beamBroadcast("hello");
+      return shRender();
+    }
+    if(a === "editdev"){
+      return ask("Your Device Name", PREFS.deviceName, "Save", v => {
+        PREFS.deviceName = v; savePrefs(); beamBroadcast("presence"); shRender();
+      });
+    }
+    if(a === "beamroom"){
+      return ask("Local Room Name (leave blank for Auto Wi-Fi)", PREFS.nearbyRoom || "", "Join", v => {
+        PREFS.nearbyRoom = v; savePrefs(); initNearbyBeam(); shRender();
+        toast(v ? ("Joined local room “" + v + "”") : "Switched to Auto Wi-Fi discovery");
+      });
+    }
     if(a === "addfolder"){
       const sel = $("#sh-add-folder");
       const f = sel && byId(sel.value);
@@ -3171,7 +3977,7 @@ document.addEventListener("click", e => {
     }
     if(a === "make") return shMake();
     if(a === "connect") return shConnect(SH.code);
-    if(a === "retry") return openShare(SH.mode, SH.mode === "send" ? SH.files : []);
+    if(a === "retry") return openShare(SH.isBeam ? "nearby" : SH.mode, SH.mode === "send" ? SH.files : []);
     if(a === "copycode") return copyText(SH.code, "Share code copied");
     if(a === "copylink") return copyText(location.href.split("#")[0] + "#join-" + SH.code, "Share link copied");
     if(a === "webshare"){
@@ -3276,7 +4082,7 @@ document.addEventListener("click", e => {
 
   if(b.dataset.tab){
     const t = b.dataset.tab;
-    if(t === "share") return openShare("send");
+    if(t === "share") return openShare("nearby");
     if(t === "menu") return $("#app").classList.toggle("drawer");
     return go(t);
   }
@@ -3287,134 +4093,9 @@ document.addEventListener("click", e => {
     const k = b.dataset.pref;
     PREFS[k] = !PREFS[k]; savePrefs();
     b.setAttribute("aria-checked", String(PREFS[k]));
-    return;
-  }
-  if(b.dataset.th){
-    applyTheme(b.dataset.th);
-    b.closest(".seg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-    return;
-  }
-  if(b.dataset.viewmode){
-    PREFS.defaultView = b.dataset.viewmode; savePrefs();
-    b.closest(".seg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-    return;
-  }
-
-  const actName = b.dataset.act;
-  if(!actName) return;
-
-  if(actName === "clearnt"){ NT.length = 0; npRender(); bellUpd(); return; }
-  if(actName === "connect-fs") return connectSystemStorage();
-  if(actName === "resume-fs") return resumeCachedHandle();
-  if(actName === "rescan-fs"){
-    if(S.storage.rootHandle) return scanDirectoryHandle(S.storage.rootHandle).then(() => toast("Rescanned folder"));
-    return;
-  }
-  if(actName === "disconnect-fs"){
-    revokeWorkspaceUrls();
-    F = []; S.root = []; recalcStorageStats();
-    S.storage.connected = false; S.storage.mode = "none"; S.storage.name = "";
-    S.storage.rootHandle = null; S.storage.pendingHandle = null; S.storage.needsPermission = false;
-    cleanStorageCache(true);
-    toast("Disconnected system folder");
-    return render();
-  }
-  if(actName === "clean-cache"){
-    cleanStorageCache(false).then(() => { if(S.page === "settings") renderCurrentViewOnly(); });
-    return;
-  }
-  if(actName === "clean-trash"){ S.trash = []; toast("Trash emptied"); return render(); }
-  if(actName === "clear-history"){ TX.length = 0; DL.length = 0; $("#dl-tray").innerHTML = ""; toast("Transfer history cleared"); return renderCurrentViewOnly(); }
-  if(actName === "reset-all"){
-    revokeWorkspaceUrls();
-    localStorage.removeItem("katair_prefs");
-    localStorage.removeItem("katari_prefs");
-    cleanStorageCache(true);
-    F = []; S.root = []; S.notes = []; S.trash = []; recalcStorageStats();
-    S.storage = { connected: false, mode: "none", name: "", rootHandle: null, pendingHandle: null, needsPermission: false, hasCache: false, cacheSavedAt: 0, cacheExpiresAt: 0 };
-    toast("KATair workspace reset");
-    return go("grid");
-  }
-  if(actName === "new-folder") return newF();
-
-  if(actName === "tg-storage"){
-    S.storageExpanded = !S.storageExpanded;
-    b.setAttribute("aria-expanded", S.storageExpanded);
-    $("#st-exp")?.classList.toggle("open", S.storageExpanded);
-    if(S.storageExpanded) setTimeout(() => refreshMarquees($("#st-exp")), 180);
-    return;
-  }
-
-  if(actName === "enter-sel"){ S.multiSelect = true; renderActionsBar(); return renderCurrentViewOnly(); }
-  if(actName === "exit-sel"){ clearMultiSelect(); renderActionsBar(); return renderCurrentViewOnly(); }
-  if(actName === "smart-sel"){
-    const anySel = S.selectedFiles.size + S.selectedFolders.size > 0;
-    if(anySel){
-      clearMultiSelect();
-    } else {
-      if(S.page === "grid"){
-        list().forEach(f => S.selectedFolders.add(f.id));
-        S.root.filter(r => r.name.toLowerCase().includes(S.q.toLowerCase())).forEach(r => S.selectedFiles.add(`:${r.id}`));
-      } else if(S.page === "folder" && byId(S.cur)){
-        byId(S.cur).files.filter(r => r.name.toLowerCase().includes(S.q.toLowerCase())).forEach(r => S.selectedFiles.add(`${S.cur}:${r.id}`));
-      }
-    }
-    renderActionsBar();
-    return renderCurrentViewOnly();
-  }
-  if(actName === "sel-move"){
-    const entries = [...S.selectedFiles].map(k => {
-      const [pid, id] = k.split(":");
-      const r = flist(pid).find(x => x.id === +id);
-      return r ? { r, pid } : null;
-    }).filter(Boolean);
-    return openMoveModal(entries);
-  }
-  if(actName === "sel-share"){
-    const entries = [];
-    S.selectedFolders.forEach(fid => {
-      const f = byId(fid);
-      if(f) f.files.forEach(r => entries.push({ r, folder: f.n }));
-    });
-    S.selectedFiles.forEach(k => {
-      const [pid, id] = k.split(":");
-      const r = flist(pid).find(x => x.id === +id);
-      if(r) entries.push({ r, folder: pid ? (byId(pid)?.n || "") : "" });
-    });
-    clearMultiSelect(); renderActionsBar(); renderCurrentViewOnly();
-    if(!entries.length) return toast("Selected folders are empty");
-    return sendDriveFiles(entries);
-  }
-  if(actName === "sel-dl"){
-    const files = [...S.selectedFiles].map(k => {
-      const [pid, id] = k.split(":");
-      return flist(pid).find(x => x.id === +id);
-    }).filter(Boolean);
-    files.forEach(r => startFileDownload(r));
-    clearMultiSelect(); renderActionsBar(); return renderCurrentViewOnly();
-  }
-  if(actName === "sel-del"){
-    const trashed = [];
-    [...S.selectedFiles].forEach(k => {
-      const [pid, id] = k.split(":");
-      const r = flist(pid).find(x => x.id === +id);
-      if(r){ const t = fdel(r, pid, true); if(t) trashed.push(t.id); }
-    });
-    [...S.selectedFolders].forEach(fid => {
-      const f = byId(fid);
-      if(f){
-        const idx = F.indexOf(f);
-        if(idx >= 0){
-          const t = { id: ++S.seq, kind: "folder", item: f, idx };
-          F.splice(idx, 1); S.trash.push(t); trashed.push(t.id);
-        }
-      }
-    });
-    clearMultiSelect(); recalcStorageStats(); saveStorageCache(false); render();
-    if(trashed.length){
-      toast(`Moved ${trashed.length} item${trashed.length > 1 ? "s" : ""} to trash`, () => {
-        trashed.reverse().forEach(tid => restore(tid, true));
-      });
+    if(k === "nearbyDiscoverable"){
+      if(PREFS.nearbyDiscoverable) initNearbyBeam();
+      else stopNearbyBeam(false);
     }
     return;
   }
@@ -3473,8 +4154,8 @@ document.addEventListener("click", e => { if(lpFired){ e.stopImmediatePropagatio
 
 document.addEventListener("input", e => {
   if(e.target.id === "pref-devname"){
-    PREFS.deviceName = e.target.value.trim() || "KATair Device";
-    savePrefs(); return;
+    PREFS.deviceName = e.target.value.trim() || DEV_PROF.defaultName;
+    savePrefs(); beamBroadcast("presence"); return;
   }
   const n = S.notes.find(x => x.id === S.note);
   if(n){
@@ -3515,6 +4196,15 @@ $("#fin2").onchange = e => {
   if(fl.length && SH.step === 1 && SH.mode === "send" && $("#shm")){
     fl.forEach(file => SH.files.push({ file, name: file.name, size: file.size, type: file.type, folder: "" }));
     shRender();
+  }
+};
+$("#fin-beam").onchange = e => {
+  const fl = [...e.target.files]; e.target.value = "";
+  const target = BEAM.pendingTarget;
+  BEAM.pendingTarget = null;
+  if(fl.length && target){
+    const entries = fl.map(file => ({ file, name: file.name, size: file.size, type: file.type, folder: "" }));
+    beamToDevice(target, entries);
   }
 };
 $("#fdir").onchange = e => {
@@ -3589,6 +4279,7 @@ window.addEventListener("popstate", () => {
   }
 });
 window.addEventListener("beforeunload", e => {
+  beamBroadcast("bye");
   if(SH.step === 3){ e.preventDefault(); e.returnValue = ""; }
 });
 window.addEventListener("hashchange", () => {
@@ -3614,12 +4305,13 @@ $("#tabs").innerHTML = [
   ["grid", "Drive", "folder"],
   ["share", "Share", "share"],
   ["menu", "Menu", "panel"]
-].map(t => `<button data-tab="${t[0]}">${ic(t[2])}${t[1]}</button>`).join("");
+].map(t => `<button data-tab="${t[0]}">${ic(t[2])}${t[1]}${t[0] === "share" ? `<span class="tab-dot" id="tab-beam-dot" style="display:none"></span>` : ""}</button>`).join("");
 
 applyTheme(PREFS.theme);
 layout();
 restoreStorageCacheOnBoot().then(() => {
   render();
+  initNearbyBeam();
   const joinMatch = /join-([A-Za-z0-9]{6})/.exec(location.hash || "");
   if(joinMatch) setTimeout(() => openShare("recv", [], joinMatch[1].toUpperCase()), 350);
 });
